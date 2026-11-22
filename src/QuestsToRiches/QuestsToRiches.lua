@@ -5056,8 +5056,12 @@ QTR.SetupRoute = function()
             end
         end
         local minPos = firstIdx and 2 or 1 -- 순서를 바꿔도 되는 첫 자리
+        local onTime -- 만료 때문에 당긴 뒤에만: 늦는 퀘스트가 새로 생기지 않는 순서인지 (아래 "당긴 뒤 다시 다듬기")
         -- 해금 예정 특별 과제(locked): 같은 지역 골드퀘(zoneMap)를 need개 한 뒤에만 갈 수 있다
         local function Valid(o)
+            if onTime and not onTime(o) then
+                return false
+            end
             local cnt = {}
             for _, j in ipairs(o) do
                 local p = points[j]
@@ -5312,6 +5316,81 @@ QTR.SetupRoute = function()
                 order = best
                 table.insert(pulled, points[j])
             end
+        end
+        -- 당긴 뒤 다시 다듬기 (2026-11-22 사용자 제보: 10분 남은 공허폭풍 퀘스트를 맨 앞으로 당긴 뒤에도 나머지는 처음 자리에서
+        --   짠 순서 그대로라, 공허폭풍에서 아르칸티나 열쇠로 똬리의 섬에 갔다가 맨 끝에 다시 공허폭풍으로 돌아왔다.
+        --   껐다 켜면 공허폭풍 나머지부터 돌았다). 당긴 자리에서 이어지도록 한 번 더 다듬되,
+        --   지금 순서에서 제시간에 닿는 퀘스트가 늦어지는 순서는 받지 않는다
+        if #pulled > 0 then
+            local arr0, late = Arrivals(order), {}
+            for idx, j in ipairs(order) do
+                local e = points[j].expire
+                late[j] = (e and arr0[idx] > e - NAV_MARGIN) or nil
+            end
+            onTime = function(o)
+                local arr = Arrivals(o)
+                for idx, j in ipairs(o) do
+                    local e = points[j].expire
+                    if e and arr[idx] > e - NAV_MARGIN and not late[j] then
+                        return false
+                    end
+                end
+                return true
+            end
+            bestTotal = Total(order)
+            Improve()
+            -- 다듬기만으로는 처음 순서의 틀에서 못 벗어날 때가 있어, 마지막으로 당긴 자리 뒤를 거기서부터
+            -- 가까운 곳 순서로 새로 짜서 다듬어 본 것과 비교해 짧은 쪽을 쓴다 (껐다 켜서 다시 짠 것과 같은 효과)
+            local keepOrder, keepTotal, lastPulled = order, bestTotal, 0
+            for idx, j in ipairs(order) do
+                for _, p in ipairs(pulled) do
+                    if points[j] == p then
+                        lastPulled = idx
+                    end
+                end
+            end
+            local alt, usedR, cnt = {}, {}, {}
+            local function Count(j)
+                local p = points[j]
+                if p.zoneMap and not p.locked then
+                    cnt[p.zoneMap] = (cnt[p.zoneMap] or 0) + 1
+                end
+            end
+            for idx = 1, lastPulled do
+                alt[idx], usedR[order[idx]] = order[idx], true
+                Count(order[idx])
+            end
+            local here = alt[lastPulled] or 0
+            for _ = lastPulled + 1, m do
+                local best, bestC
+                for idx = lastPulled + 1, m do
+                    local j, p = order[idx], points[order[idx]]
+                    local open = not p.locked or (cnt[p.zoneMap] or 0) >= p.need
+                    if not usedR[j] and open and (not bestC or cost[here][j] < bestC) then
+                        best, bestC = j, cost[here][j]
+                    end
+                end
+                if not best then
+                    for idx = lastPulled + 1, m do
+                        if not usedR[order[idx]] then
+                            best = order[idx]
+                            break
+                        end
+                    end
+                end
+                usedR[best] = true
+                table.insert(alt, best)
+                Count(best)
+                here = best
+            end
+            if Valid(alt) then
+                order, bestTotal = alt, Total(alt)
+                Improve()
+                if bestTotal > keepTotal then
+                    order, bestTotal = keepOrder, keepTotal
+                end
+            end
+            onTime = nil
         end
 
         -- "마지막에" 지점: 나머지를 다 돈 자리에서 가까운 순서로 붙인다
