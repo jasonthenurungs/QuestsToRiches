@@ -29,6 +29,7 @@ across all of your characters, runs them along the fastest route, and shows how 
 - `/qtr gq`, `/qtr rich`, `/qtr stats`, `/qtr hold` : open a tab
 - `/qtr set` : settings
 - `/qtr route` : start navigation (`/qtr route clear` : stop)
+- `/qtr wp` : set the waypoint back to the next navigation stop
 - `/qtr hearth` : hearthstone and travel ability status
 - `/qtr ban`, `/qtr unban` : exclude or restore a quest
 - `/qtr list` : saved gold per character
@@ -90,6 +91,7 @@ MIT License. See [LICENSE](LICENSE). The bundled Ace3 libraries keep their own l
 - `/qtr gq`, `/qtr rich`, `/qtr stats`, `/qtr hold` : 탭 열기
 - `/qtr set` : 설정창
 - `/qtr route` : 내비게이션 시작 (`/qtr route clear` : 중지)
+- `/qtr wp` : 웨이포인트를 내비게이션 다음 목적지로 다시 맞춤
 - `/qtr hearth` : 귀환석과 이동 기술 상태
 - `/qtr ban`, `/qtr unban` : 추적 제외 추가, 해제
 - `/qtr list` : 캐릭터별 저장된 보유 골드

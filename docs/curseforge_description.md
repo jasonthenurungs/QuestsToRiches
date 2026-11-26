@@ -47,6 +47,7 @@ Works on Korean and English clients (all windows, settings and messages are tran
 - Quests about to expire are shown in orange and moved earlier; expired quests are removed.
 - Right-click a quest line: do it first, do it last, skip it this time, or never show it again.
 - With TomTom the whole route is registered; without it, the game waypoint guides you one stop at a time.
+  If another addon changes or clears your waypoint, a Restore Waypoint button appears to point back to the next stop.
 - Moves to the next stop when you turn in a quest, take a portal, hearth or teleport.
   Re-plans automatically after a teleport, when a special assignment unlocks, or when you turn War Mode on or off.
 - Navigation window: completed stops with time, next stop, remaining stops, portals,
@@ -78,6 +79,7 @@ Works on Korean and English clients (all windows, settings and messages are tran
 - /qtr gq, /qtr rich, /qtr stats, /qtr hold : open a tab
 - /qtr set : settings
 - /qtr route : start navigation (/qtr route clear : stop)
+- /qtr wp : set the waypoint back to the next navigation stop
 - /qtr hearth : hearthstone and travel ability status (inn, cooldown, charges)
 - /qtr ban, /qtr unban : exclude or restore a quest (Shift+click the quest)
 - /qtr list : saved gold per character
@@ -136,6 +138,7 @@ Works on Korean and English clients (all windows, settings and messages are tran
 - 곧 만료되는 퀘스트는 주황색으로 표시하고 앞으로 당기며, 만료되면 경로에서 뺌
 - 퀘스트 줄 우클릭: 가장 먼저, 마지막에, 이번만 빼기, 더 이상 안 하기
 - TomTom이 있으면 전체 경로를 등록하고, 없으면 게임 웨이포인트로 한 곳씩 안내
+  다른 애드온이 웨이포인트를 바꾸거나 지우면 "웨이포인트 복구" 버튼이 나타나 다음 목적지로 되돌림
 - 퀘스트를 완료하거나 포탈, 귀환석, 순간이동을 타면 다음 목적지로 넘어가고, 순간이동을 하거나 특별 과제가 열리거나 전쟁 모드를 켜고 끄면 남은 경로를 다시 편성
 - 내비게이션 창: 완료한 곳과 완료 시각, 다음 목적지, 남은 곳, 포탈, 획득 골드와 남은 골드
   고정하면 Esc로 닫히지 않고, 마우스를 올리지 않으면 흐리게 할 수 있음
@@ -163,6 +166,7 @@ Works on Korean and English clients (all windows, settings and messages are tran
 - /qtr gq, /qtr rich, /qtr stats, /qtr hold : 탭 열기
 - /qtr set : 설정창
 - /qtr route : 내비게이션 시작 (/qtr route clear : 중지)
+- /qtr wp : 웨이포인트를 내비게이션 다음 목적지로 다시 맞춤
 - /qtr hearth : 귀환석과 이동 기술 상태 (귀환 지점, 쿨타임, 충전)
 - /qtr ban, /qtr unban : 추적 제외 추가, 해제 (퀘스트 Shift+클릭)
 - /qtr list : 캐릭터별 저장된 보유 골드

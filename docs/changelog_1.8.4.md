@@ -1,4 +1,4 @@
-## Next
+## 1.8.4
 
 ### New
 - Navigation: added a Restore Waypoint button to the navigation window. It appears when another addon changes or clears your waypoint,
@@ -10,7 +10,7 @@
 
 ---
 
-## Next (한국어)
+## 1.8.4 (한국어)
 
 ### 새 기능
 - 내비게이션: 내비게이션 창에 "웨이포인트 복구" 버튼을 넣었습니다. 다른 애드온이 웨이포인트를 바꾸거나 지우면 나타나고,
