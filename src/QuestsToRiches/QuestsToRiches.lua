@@ -6925,6 +6925,13 @@ QTR.SetupRoute = function()
         TV.wpHooked = true
         local function Seen(uid)
             TV.arrowUid, TV.arrowKnown = uid, true
+            if uid then
+                TV.wpEmptyFor = nil
+            end
+            -- 바로 버튼에 반영한다. 화살표가 빈 순간이면 다음 목적지와의 거리도 이때 기억한다 (도착해서 지워진 것인지, TV.WpEmpty)
+            if TV.UpdateWpButton then
+                TV.UpdateWpButton()
+            end
         end
         if hooksecurefunc and type(TomTom.SetCrazyArrow) == "function" then
             hooksecurefunc(TomTom, "SetCrazyArrow", function(_, uid)
@@ -6950,10 +6957,27 @@ QTR.SetupRoute = function()
         return ok and v and true or false
     end
 
-    -- QTR이 모르는 이유로 웨이포인트가 바뀌었는지 (내비게이션 창 버튼 강조). 다음 단계가 위치 없는 이동 단계면 보지 않는다
+    -- 웨이포인트(TomTom 화살표나 게임 핀)가 비었을 때 바뀐 것으로 볼지 (2026-11-26 사용자 요청으로 버튼을 평소 숨기면서 추가.
+    --   다른 애드온이나 명령으로 웨이포인트를 모두 지운 경우도 버튼이 나타나야 한다).
+    --   빈 것을 처음 본 순간 다음 목적지에서 100야드 넘게 떨어져 있었으면 지워진 것, 가까웠으면 도착해서 저절로 지워진 것으로 본다.
+    --   그 판단은 다음 목적지가 바뀌거나 웨이포인트가 다시 생길 때까지 유지한다 (도착한 뒤 퀘스트 하러 멀어져도 나타나지 않게).
+    --   지금 위치를 모르면(로딩 화면 등) 판단을 미룬다
+    function TV.WpEmpty(r)
+        if TV.wpEmptyFor ~= r then
+            local here, dest = PlayerPos(), WorldPos(r.wp[1], r.wp[2], r.wp[3])
+            if not (here and dest) then
+                return false
+            end
+            TV.wpEmptyFor, TV.wpEmptyFar = r, Dist(here, dest) > 100
+        end
+        return TV.wpEmptyFar
+    end
+
+    -- QTR이 모르는 이유로 웨이포인트가 바뀌었는지 (내비게이션 창 버튼 표시). 다음 단계가 위치 없는 이동 단계면 보지 않는다
     --   TomTom: 화살표가 다음 목적지가 아닌 살아 있는 웨이포인트를 가리키면 바뀐 것.
     --     다만 다음 목적지가 지워졌고 화살표가 우리 다른 지점이면 TomTom이 가까운 곳으로 옮긴 것이라 보지 않는다 (도착하면 저절로 지워짐)
-    --   게임 웨이포인트: 찍힌 핀이 우리 것과 다르거나, 우리 핀 대신 다른 것을 추적 중이면 바뀐 것 (핀이 없으면 도착해서 지워진 것으로 본다)
+    --   게임 웨이포인트: 찍힌 핀이 우리 것과 다르거나, 우리 핀 대신 다른 것을 추적 중이면 바뀐 것
+    --   화살표나 핀이 비었으면 TV.WpEmpty (멀리서 지워졌으면 바뀐 것)
     function TV.WpChanged()
         local r = QTR.route and QTR.route[1]
         if not r or not r.wp then
@@ -6961,7 +6985,14 @@ QTR.SetupRoute = function()
         end
         if HasTomTom() then
             local t = TV.arrowUid
-            if not TV.arrowKnown or not t or t == r.uid or not TV.ValidTomTom(t) then
+            if not TV.arrowKnown then
+                return false
+            end
+            if not t or not TV.ValidTomTom(t) then
+                return TV.WpEmpty(r)
+            end
+            TV.wpEmptyFor = nil
+            if t == r.uid then
                 return false
             end
             for _, e in ipairs(QTR.route) do
@@ -6977,8 +7008,9 @@ QTR.SetupRoute = function()
         end
         local p = C_Map.GetUserWaypoint and C_Map.GetUserWaypoint()
         if not p then
-            return false
+            return TV.WpEmpty(r)
         end
+        TV.wpEmptyFor = nil
         local pos = p.position
         if p.uiMapID ~= w.mapID or not pos or math.abs(pos.x - w.x) > 0.0005 or math.abs(pos.y - w.y) > 0.0005 then
             return true
@@ -8325,8 +8357,10 @@ QTR.SetupRoute = function()
         end
     end)
 
-    -- "웨이포인트 복구" 버튼 (2026-11-26 사용자 요청): "경로안내 중지" 바로 왼쪽, 경로 안내 중에만 보인다 (QTR.RestoreWaypoint).
-    --   평소에는 흐리게, 다른 웨이포인트가 지정된 것을 감지하면(TV.WpChanged, 1초마다) 밝게 하고 강조를 켠다. 채팅이나 소리는 없다.
+    -- "웨이포인트 복구" 버튼 (2026-11-26 사용자 요청): "경로안내 중지" 바로 왼쪽 (QTR.RestoreWaypoint).
+    --   평소에는 숨기고, 경로 안내 중에 다른 웨이포인트가 지정된 것을 감지하면(TV.WpChanged, 1초마다) 강조를 켠 채 나타난다
+    --   (처음에는 늘 보이고 흐리게 했다가 같은 날 사용자 요청으로 바꿨다). 채팅이나 소리는 없다.
+    --   감지하지 못한 경우를 위해 /qtr wp로도 부를 수 있다.
     --   바뀐 것을 저절로 되돌리지는 않는다 (다른 애드온이나 사용자와 화살표를 서로 빼앗지 않게)
     TV.wpBtn = CreateButton(pop, L["웨이포인트 복구"], 120)
     if TV.wpBtn.GetTextWidth then
@@ -8354,14 +8388,20 @@ QTR.SetupRoute = function()
     TV.wpBtn:SetScript("OnLeave", function()
         GameTooltip:Hide()
     end)
+    -- TV.wpNav: 내비게이션 창이 안내 중 화면이면 true (RoutePopupUpdate가 정한다. 대기 화면과 다 마친 화면은 nil)
+    --   감지는 창 화면과 상관없이 늘 한다 (TV.WpEmpty가 화살표나 핀이 빈 순간의 거리를 기억해야 해서)
     function TV.UpdateWpButton()
         local off = QTR.route and TV.WpChanged() or false
         TV.wpOff = off or nil
-        TV.wpBtn:SetAlpha(off and 1 or 0.6)
-        if off then
+        if off and TV.wpNav then
             TV.wpBtn:LockHighlight()
-        else
+            TV.wpBtn:Show()
+        elseif TV.wpBtn:IsShown() then
+            if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(TV.wpBtn) then
+                GameTooltip:Hide()
+            end
             TV.wpBtn:UnlockHighlight()
+            TV.wpBtn:Hide()
         end
     end
 
@@ -8684,15 +8724,11 @@ QTR.SetupRoute = function()
         popActBtn:SetText(#route > 0 and L["경로안내 중지"] or L["대시보드로 돌아가기"])
         popActBtn:ClearAllPoints()
         popActBtn:SetPoint("BOTTOMRIGHT", pop, "BOTTOMRIGHT", -10, 10)
-        -- 웨이포인트 복구: 안내 중에만, "경로안내 중지" 왼쪽 (다 마친 화면에서는 숨긴다)
+        -- 웨이포인트 복구: 안내 중에 다른 웨이포인트를 감지했을 때만, "경로안내 중지" 왼쪽 (다 마친 화면에서는 숨긴다)
         TV.wpBtn:ClearAllPoints()
         TV.wpBtn:SetPoint("RIGHT", popActBtn, "LEFT", -6, 0)
-        if #route > 0 then
-            TV.UpdateWpButton()
-            TV.wpBtn:Show()
-        else
-            TV.wpBtn:Hide()
-        end
+        TV.wpNav = #route > 0 or nil
+        TV.UpdateWpButton()
 
         pop:SetHeight(-y + 6 + 16 * footLines + 8 + 22 + 10)
         ShowPopup()
@@ -8707,6 +8743,7 @@ QTR.SetupRoute = function()
         end
         popSub:SetText(L["|cff808080현재 내비게이션 대기중|r"])
         popBand:Hide()
+        TV.wpNav = nil
         TV.wpBtn:Hide()
         for k = 1, #popRows do
             popRows[k].name:Hide()
@@ -10540,7 +10577,7 @@ local function BuildOptions()
                 args = {
                     desc = {
                         type = "description",
-                        name = L["|cffffff00/qtr : 창 열기/닫기\n/qtr gq : 골드퀘 탭 열기\n/qtr rich : 부자되기 탭 열기\n/qtr stats : 획득량 탭 열기\n/qtr hold : 보유량 탭 열기\n/qtr set : 설정창 열기/닫기\n/qtr list : 캐릭터별 저장된 보유 골드 출력\n/qtr ban, /qtr unban : 추적 제외 퀘스트 추가, 해제 (퀘스트 Shift+클릭)\n/qtr route : 남은 골드퀘 내비게이션 (/qtr route clear : 경로안내 중지)\n/qtr hearth : 귀환석 상태 (귀환 지점, 쿨타임, 쓸 수 있는 충전 수)\n/qtr pos [메모] : 지금 위치의 지도 ID와 좌표 저장 (list : 목록, clear : 지우기)\n골드퀘 탭의 퀘스트 줄 클릭: 웨이포인트\n창 위에 마우스를 올리고 숫자키 1~4: 탭 전환\n창 위에 마우스를 올리고 탭 버튼 단축키: 골드퀘 R 내비게이션 시작 / 획득량 Q W E R 보기, T 현재 / 보유량 Q W 보기, T 오늘\n획득량, 보유량 탭의 이전/다음: 쉼표, 마침표 또는 마우스 휠|r\n|cffaaaaaa모든 설정은 계정 공통이라 모든 서버, 모든 캐릭터에 같이 적용됩니다.|r"],
+                        name = L["|cffffff00/qtr : 창 열기/닫기\n/qtr gq : 골드퀘 탭 열기\n/qtr rich : 부자되기 탭 열기\n/qtr stats : 획득량 탭 열기\n/qtr hold : 보유량 탭 열기\n/qtr set : 설정창 열기/닫기\n/qtr list : 캐릭터별 저장된 보유 골드 출력\n/qtr ban, /qtr unban : 추적 제외 퀘스트 추가, 해제 (퀘스트 Shift+클릭)\n/qtr route : 남은 골드퀘 내비게이션 (/qtr route clear : 경로안내 중지)\n/qtr wp : 웨이포인트를 내비게이션 다음 목적지로 다시 맞춤\n/qtr hearth : 귀환석 상태 (귀환 지점, 쿨타임, 쓸 수 있는 충전 수)\n/qtr pos [메모] : 지금 위치의 지도 ID와 좌표 저장 (list : 목록, clear : 지우기)\n골드퀘 탭의 퀘스트 줄 클릭: 웨이포인트\n창 위에 마우스를 올리고 숫자키 1~4: 탭 전환\n창 위에 마우스를 올리고 탭 버튼 단축키: 골드퀘 R 내비게이션 시작 / 획득량 Q W E R 보기, T 현재 / 보유량 Q W 보기, T 오늘\n획득량, 보유량 탭의 이전/다음: 쉼표, 마침표 또는 마우스 휠|r\n|cffaaaaaa모든 설정은 계정 공통이라 모든 서버, 모든 캐릭터에 같이 적용됩니다.|r"],
                         order = 1, fontSize = "medium", width = "full",
                     },
                 },
@@ -11643,6 +11680,14 @@ SlashCmdList["QUESTSTORICHES"] = function(msg)
             QTR.RouteStart()
             QTR.RoutePopupUpdate(true)
         end
+    elseif cmd == "wp" then
+        -- /qtr wp: 웨이포인트를 내비게이션 다음 목적지로 다시 맞춘다 (내비게이션 창 "웨이포인트 복구" 버튼과 같다.
+        --   버튼은 바뀐 것을 감지했을 때만 나타나므로 감지하지 못한 경우에 쓴다. 2026-11-26 사용자 요청)
+        if QTR.route then
+            QTR.RestoreWaypoint()
+        else
+            Print(L["경로 안내 중이 아닙니다. /qtr route로 내비게이션을 시작하세요."])
+        end
     elseif cmd == "locale" then
         QTR.LocaleCheck()
     elseif cmd == "navlog" then
@@ -11672,6 +11717,7 @@ SlashCmdList["QUESTSTORICHES"] = function(msg)
         Print(L["/qtr list : 캐릭터별 저장된 보유 골드 출력"])
         Print(L["/qtr ban (퀘스트 Shift+클릭) : 추적 제외 / /qtr unban : 제외 해제"])
         Print(L["/qtr route : 남은 골드퀘 내비게이션 / /qtr route clear : 경로안내 중지"])
+        Print(L["/qtr wp : 웨이포인트를 내비게이션 다음 목적지로 다시 맞춤"])
         Print(L["/qtr hearth : 귀환석 상태 (귀환 지점, 쿨타임, 쓸 수 있는 충전 수)"])
         Print(L["/qtr pos [메모] : 지금 위치의 지도 ID와 좌표 저장 (/qtr pos list : 목록, /qtr pos clear : 지우기)"])
         Print(L["창 위에 마우스를 올리고 숫자키 1~4 : 탭 전환"])

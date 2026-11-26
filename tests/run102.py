@@ -1,7 +1,8 @@
 # 내비게이션 창 "웨이포인트 복구" 버튼 (2026-11-26 사용자 요청, 인벤 제보: 다른 애드온이 TomTom 화살표를 덮어씀) (run99 준비 부분 사용)
-#   안내 중에만 보임 (대기, 다 마친 화면에서는 숨김). 누르면 경로는 그대로, 다음 목적지로 웨이포인트만 다시 맞추고 채팅 한 줄.
+#   평소 숨김, 안내 중에 다른 웨이포인트를 감지하면 강조된 채 나타남 (같은 날 사용자 요청으로 늘 보이던 흐린 버튼에서 바꿈).
+#   누르면 경로는 그대로, 다음 목적지로 웨이포인트만 다시 맞추고 채팅 한 줄. /qtr wp도 같음.
 #   TomTom: QTR이 등록한 것 중 지워진 것만 조용히 다시 등록, 다른 웨이포인트는 건드리지 않음. 없으면 게임 웨이포인트.
-#   감지: QTR이 바꿀 때는 강조 안 됨, 밖에서 바꾸면 강조, 복구하면 해제
+#   감지: QTR이 바꿀 때나 도착해서 저절로 지워질 때는 숨김, 밖에서 바꾸거나 멀리서 지워지면 나타남, 복구하면 숨김
 import os as _os
 TD = _os.path.dirname(_os.path.abspath(__file__)) + '/'
 from lupa import LuaRuntime
@@ -120,14 +121,12 @@ lua.eval(r'''function(QTR, out)
     RegisterCallback = function(owner, ev, fn) TT.cbs[ev] = fn end,
   }
   local btn = QTR.navWpBtn
-  btn.SetAlpha = function(self, v) rawset(self, "_alpha", v) end
   btn.LockHighlight = function(self) rawset(self, "_lit", true) end
   btn.UnlockHighlight = function(self) rawset(self, "_lit", false) end
   local function order() local t = {} for _, r in ipairs(QTR.route or {}) do table.insert(t, r.label) end return table.concat(t, " / ") end
   local function arrowName() return TT.arrow and TT.arrow.title or "없음" end
   local function state()
-    print("  버튼 보임=" .. tostring(btn._shown) .. " 밝기=" .. tostring(rawget(btn, "_alpha")) .. " 강조=" .. tostring(rawget(btn, "_lit") or false)
-      .. " 화살표=" .. arrowName())
+    print("  버튼 보임=" .. tostring(btn._shown) .. " 강조=" .. tostring(rawget(btn, "_lit") or false) .. " 화살표=" .. arrowName())
   end
   local function tip()
     local T = {}
@@ -142,65 +141,86 @@ lua.eval(r'''function(QTR, out)
     print("  경로 순서 그대로: " .. tostring(order() == before))
   end
   local function done(q) capture(function() QTR:QUEST_TURNED_IN(nil, q, 0, 0) end) end
+  -- 다음 목적지 바로 옆 (약 5야드) / 멀리 (처음 자리). 순간이동으로 보고 경로를 다시 짜지 않게 마지막 위치를 지운다
+  local function near() local w = QTR.route[1].wp; PMAP, PX, PY = w[1], w[2] + 0.001, w[3]; QTR.routeLastPos = nil end
+  local function far() PMAP, PX, PY = 2437, 0.45, 0.45; QTR.routeLastPos = nil end
   -- 줄아만 세 곳, 줄아만에서 시작
   Q[81] = { map = 2437, title = "A 줄아만", money = 10000000, t = 86400, x = 0.50, y = 0.45 }
   Q[82] = { map = 2437, title = "B 줄아만", money = 10000000, t = 86400, x = 0.55, y = 0.50 }
   Q[83] = { map = 2437, title = "C 줄아만", money = 10000000, t = 86400, x = 0.60, y = 0.40 }
-  PMAP, PX, PY = 2437, 0.45, 0.45
+  far()
   QTR.forceScan = true
 
   print("==T 1) 대기 화면: 버튼 숨김")
   QTR.RoutePopupUpdate(true)
   state()
-  print("==T 2) 안내 시작 (TomTom 있음): 버튼 보임, 흐림, 경로안내 중지 바로 왼쪽")
+  print("==T 2) 안내 시작 (TomTom 있음): 바뀐 것이 없으니 숨김. 자리는 경로안내 중지 바로 왼쪽")
   capture(function() QTR.RouteStart() end)
   QTR.RoutePopupUpdate(true)
   print("  경로: " .. order())
   state()
   print("  위치: 경로안내 중지 왼쪽, 간격 " .. tostring(rawget(btn, "_x")) .. ", 세로 " .. tostring(rawget(btn, "_y")) .. ", 폭 " .. tostring(rawget(btn, "_w")))
-  print("==T 3) QTR이 다음 목적지로 넘김 (첫 곳 완료): 강조 안 됨")
+  print("==T 3) QTR이 다음 목적지로 넘김 (첫 곳 완료): 숨김")
   done(QTR.route[1].questID)
   Tick()
   print("  경로: " .. order())
   state()
-  print("==T 4) 다른 애드온이 자기 웨이포인트로 화살표를 바꿈: 강조, 툴팁 첫 줄")
+  print("==T 4) 다른 애드온이 자기 웨이포인트로 화살표를 바꿈: 강조된 채 나타남, 툴팁 첫 줄")
   local other = TomTom:AddWaypoint(2437, 0.1, 0.1, { title = "다른 애드온 지점" })
   TomTom:SetCrazyArrow(other, 15, "다른 애드온 지점")
-  Tick()
   state()
   tip()
-  print("==T 5) 다음 목적지 웨이포인트도 지워짐 -> 복구: 지워진 것만 조용히 다시 등록, 화살표 다음 목적지, 다른 지점은 그대로")
+  print("==T 5) 다음 목적지 웨이포인트도 지워짐 -> 복구: 지워진 것만 조용히 다시 등록, 화살표 다음 목적지, 다른 지점은 그대로, 숨김")
   TomTom:RemoveWaypoint(QTR.route[1].uid)
   TT.added = {}
   press()
   print("  다시 등록: " .. table.concat(TT.added, ", ") .. " / 다른 애드온 지점 남음: " .. tostring(TT.wps[other] == true))
   state()
-  tip()
-  print("==T 6) 도착해서 다음 목적지가 저절로 지워지고 TomTom이 가까운 우리 지점으로 옮김: 강조 안 됨")
+  print("==T 6) 도착해서 다음 목적지가 저절로 지워지고 TomTom이 가까운 우리 지점으로 옮김: 숨김")
   TomTom:RemoveWaypoint(QTR.route[1].uid)
   TomTom:SetCrazyArrow(QTR.route[2].uid, 15, "x")
   Tick()
   state()
-  print("==T 7) 다음 목적지가 살아 있는데 화살표를 다른 우리 지점으로 바꿈: 강조, 복구 후 해제")
+  print("==T 7) 다음 목적지가 살아 있는데 화살표를 다른 우리 지점으로 바꿈: 나타남, 복구 후 숨김")
   press()
   TomTom:SetCrazyArrow(QTR.route[2].uid, 15, "x")
   Tick()
   state()
   press()
   state()
-  print("==T 8) 다음 단계가 귀환석처럼 위치 없는 이동 단계: 강조 보지 않음, 복구는 그다음 곳")
+  print("==T 8) 멀리 있을 때 다른 애드온이 TomTom 웨이포인트를 모두 지움: 나타남 -> 복구: 모두 조용히 다시 등록, 숨김")
+  local all = {}
+  for uid in pairs(TT.wps) do table.insert(all, uid) end
+  for _, uid in ipairs(all) do TomTom:RemoveWaypoint(uid) end
+  Tick()
+  state()
+  TT.added = {}
+  press()
+  table.sort(TT.added)
+  print("  다시 등록: " .. table.concat(TT.added, ", "))
+  state()
+  print("==T 9) 도착해서 화살표가 저절로 지워짐 (가장 가까운 곳 자동 지정 꺼짐): 숨김. 퀘스트 하러 멀어져도 숨김")
+  near()
+  TomTom:RemoveWaypoint(QTR.route[1].uid)
+  Tick(); state()
+  far()
+  Tick(); state()
+  press()
+  print("==T 10) 다음 단계가 귀환석처럼 위치 없는 이동 단계: 보지 않음 (숨김), 복구는 그다음 곳")
   table.insert(QTR.route, 1, { travel = "hearth", label = "귀환석: 실버문", chatLabel = "귀환석 (실버문)" })
   TomTom:SetCrazyArrow(other, 15, "다른 애드온 지점")
   Tick()
   state()
   press()
   table.remove(QTR.route, 1)
-  print("==T 9) 다 마침: 버튼 숨김")
+  print("==T 11) 다른 지점을 가리킨 채 다 마침: 숨김")
+  TomTom:SetCrazyArrow(other, 15, "다른 애드온 지점")
+  Tick()
   while QTR.route do done(QTR.route[1].questID) end
   QTR.RoutePopupUpdate(true)
   state()
 
-  print("==T 10) TomTom 없음: 게임 웨이포인트")
+  print("==T 12) TomTom 없음: 게임 웨이포인트. 바뀐 것이 없으니 숨김")
   TomTom = nil
   capture(function() QTR.RouteClear() end)
   QTR.forceScan = true
@@ -218,19 +238,33 @@ lua.eval(r'''function(QTR, out)
   C_SuperTrack.SetSuperTrackedUserWaypoint = function(v) if v then SUPER = "pin" end end
   Tick()
   print("  핀 " .. pinStr()); state()
-  print("==T 11) 다른 애드온이 핀을 옮김: 강조 -> 복구: 핀 되돌림, 채팅 한 줄, 강조 해제")
+  print("==T 13) 다른 애드온이 핀을 옮김: 나타남 -> 복구: 핀 되돌림, 채팅 한 줄, 숨김")
   C_Map.SetUserWaypoint({ uiMapID = 2437, position = { x = 0.1, y = 0.1 } })
   Tick()
   state()
   press()
   print("  핀 " .. pinStr()); state()
-  print("==T 12) 핀은 그대로인데 다른 퀘스트를 추적: 강조. 핀이 지워지면(도착) 강조 안 됨")
+  print("==T 14) 핀은 그대로인데 다른 퀘스트를 추적: 나타남. 도착해서 핀이 지워지면 숨김, 멀어져도 숨김")
   SUPER = "quest"
   Tick(); state()
+  near()
   SUPER = nil; PIN = nil
   Tick(); state()
-  print("==T 13) 경로안내 중지 뒤 대기 화면: 숨김")
+  far()
+  Tick(); state()
+  print("==T 15) 멀리 있을 때 핀이 지워짐: 나타남 -> 복구 후 숨김")
+  press()
+  PIN = nil
+  Tick(); state()
+  press()
+  print("  핀 " .. pinStr()); state()
+  print("==T 16) /qtr wp: 버튼과 같음 (채팅 한 줄). 안내 중이 아니면 알림")
+  local lines = capture(function() SlashCmdList["QUESTSTORICHES"]("wp") end)
+  print("  채팅 " .. #lines .. "줄: " .. table.concat(lines, " // "))
   capture(function() QTR.RouteClear() end)
+  lines = capture(function() SlashCmdList["QUESTSTORICHES"]("wp") end)
+  print("  중지 뒤 채팅 " .. #lines .. "줄: " .. table.concat(lines, " // "))
+  print("==T 17) 경로안내 중지 뒤 대기 화면: 숨김")
   QTR.RoutePopupUpdate(true)
   state()
   print("==T end")
