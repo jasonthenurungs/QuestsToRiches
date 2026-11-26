@@ -1,5 +1,9 @@
 ## Next
 
+### New
+- Navigation: added a Restore Waypoint button to the navigation window. If another addon changes your waypoint,
+  it points back to your next stop without re-planning the route. The button lights up when a different waypoint is set.
+
 ### Fixes
 - Navigation: when a quest about to expire is moved to the front of the route, the rest of the route is now planned again from there.
   Before, it kept the order planned from where you started, so you could leave the zone and come all the way back at the end.
@@ -7,6 +11,10 @@
 ---
 
 ## Next (한국어)
+
+### 새 기능
+- 내비게이션: 내비게이션 창에 "웨이포인트 복구" 버튼을 넣었습니다. 다른 애드온이 웨이포인트를 바꿨을 때
+  경로를 다시 짜지 않고 다음 목적지로 되돌립니다. 다른 웨이포인트가 지정되어 있으면 버튼이 밝아집니다.
 
 ### 수정
 - 내비게이션: 곧 끝나는 퀘스트를 동선 앞으로 당기면, 남은 동선도 그 자리에서 다시 짭니다.

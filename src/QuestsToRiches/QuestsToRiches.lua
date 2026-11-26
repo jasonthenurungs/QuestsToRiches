@@ -6885,6 +6885,7 @@ QTR.SetupRoute = function()
 
     -- 지금 경로의 첫 목적지를 안내한다 (TomTom 화살표 또는 게임 웨이포인트)
     local function PointFirst()
+        TV.WpWatch()
         local r = QTR.route and QTR.route[1]
         if not r or r.travel then
             return -- 귀환석, 순간이동 등은 어디서든 쓰므로 가리킬 곳이 없다 (내비게이션 문구와 사용 버튼 창으로 안내한다)
@@ -6895,6 +6896,135 @@ QTR.SetupRoute = function()
             -- 목적지 안내는 내비게이션 문구가 대신한다
             QTR.SetWaypoint(r.questID or ("portal" .. r.portal), r.label, r.wp, nil, true)
         end
+    end
+
+    ---------------------------------------------------------------------------
+    -- 웨이포인트 복구 (2026-11-26 사용자 요청, 인벤 제보: 다른 애드온이 TomTom 화살표를 덮어쓰면 경로안내를 껐다 켜야 했고,
+    --   그러면 경로를 다시 등록하면서 채팅이 여러 줄 나왔다). 내비게이션 창 "웨이포인트 복구" 버튼이 부른다.
+    --   경로와 순서는 그대로 두고 다음 목적지로 웨이포인트만 다시 맞춘다. 채팅은 한 줄.
+    --   TomTom 4.4.1 소스 기준: SetCrazyArrow(uid)는 "가장 가까운 웨이포인트로 자동 지정"(setclosest) 설정과 상관없이 화살표를
+    --   그 웨이포인트로 바꾼다 (setclosest는 화살표 대상이 지워질 때만 움직인다). 시체 화살표 고정(stickycorpse) 중에는 TomTom이 무시한다.
+    --   TomTom 함수와 게임 웨이포인트 함수는 보호 함수가 아니라 전투 중에도 막지 않는다 (경로 안내도 전투 중에 같은 함수를 부른다)
+    ---------------------------------------------------------------------------
+    -- 맞출 목적지: 경로에서 위치가 있는 첫 단계 (귀환석, 순간이동처럼 어디서든 쓰는 단계면 그다음 곳)
+    function TV.WpTarget()
+        for _, r in ipairs(QTR.route or {}) do
+            if r.wp then
+                return r
+            end
+        end
+        return nil
+    end
+
+    -- TomTom 화살표 대상 지켜보기 (경로 안내를 처음 시작할 때 한 번 건다): 화살표 지정 함수에 훅을 걸고,
+    --   공개 콜백 ArrowTargetChanged가 있는 TomTom이면 그것도 받는다 (지워져서 비는 경우까지 알려 준다). 감지는 TV.WpChanged
+    function TV.WpWatch()
+        if TV.wpHooked or not HasTomTom() then
+            return
+        end
+        TV.wpHooked = true
+        local function Seen(uid)
+            TV.arrowUid, TV.arrowKnown = uid, true
+        end
+        if hooksecurefunc and type(TomTom.SetCrazyArrow) == "function" then
+            hooksecurefunc(TomTom, "SetCrazyArrow", function(_, uid)
+                Seen(uid)
+            end)
+        end
+        if type(TomTom.RegisterCallback) == "function" then
+            pcall(TomTom.RegisterCallback, TV, "ArrowTargetChanged", function(_, uid)
+                Seen(uid)
+            end)
+        end
+    end
+
+    -- TomTom 웨이포인트가 아직 있는지
+    function TV.ValidTomTom(uid)
+        if not uid then
+            return false
+        end
+        if not TomTom.IsValidWaypoint then
+            return true -- 확인할 수 없는 옛 TomTom: 있다고 본다
+        end
+        local ok, v = pcall(TomTom.IsValidWaypoint, TomTom, uid)
+        return ok and v and true or false
+    end
+
+    -- QTR이 모르는 이유로 웨이포인트가 바뀌었는지 (내비게이션 창 버튼 강조). 다음 단계가 위치 없는 이동 단계면 보지 않는다
+    --   TomTom: 화살표가 다음 목적지가 아닌 살아 있는 웨이포인트를 가리키면 바뀐 것.
+    --     다만 다음 목적지가 지워졌고 화살표가 우리 다른 지점이면 TomTom이 가까운 곳으로 옮긴 것이라 보지 않는다 (도착하면 저절로 지워짐)
+    --   게임 웨이포인트: 찍힌 핀이 우리 것과 다르거나, 우리 핀 대신 다른 것을 추적 중이면 바뀐 것 (핀이 없으면 도착해서 지워진 것으로 본다)
+    function TV.WpChanged()
+        local r = QTR.route and QTR.route[1]
+        if not r or not r.wp then
+            return false
+        end
+        if HasTomTom() then
+            local t = TV.arrowUid
+            if not TV.arrowKnown or not t or t == r.uid or not TV.ValidTomTom(t) then
+                return false
+            end
+            for _, e in ipairs(QTR.route) do
+                if e.uid == t then
+                    return TV.ValidTomTom(r.uid)
+                end
+            end
+            return true
+        end
+        local w = QTR.waypoint
+        if not (w and w.mapID and w.questID == (r.questID or ("portal" .. tostring(r.portal)))) then
+            return false
+        end
+        local p = C_Map.GetUserWaypoint and C_Map.GetUserWaypoint()
+        if not p then
+            return false
+        end
+        local pos = p.position
+        if p.uiMapID ~= w.mapID or not pos or math.abs(pos.x - w.x) > 0.0005 or math.abs(pos.y - w.y) > 0.0005 then
+            return true
+        end
+        if C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint and not C_SuperTrack.IsSuperTrackingUserWaypoint()
+            and C_SuperTrack.IsSuperTrackingAnything and C_SuperTrack.IsSuperTrackingAnything() then
+            return true
+        end
+        return false
+    end
+
+    function QTR.RestoreWaypoint()
+        if not QTR.route then
+            return false
+        end
+        local r = TV.WpTarget()
+        if not r then
+            Print(L["다시 맞출 목적지가 없습니다. 남은 단계에 위치가 없습니다."])
+            return false
+        end
+        if HasTomTom() then
+            TV.WpWatch()
+            -- QTR이 등록한 것 중 지워진 것만 조용히 다시 등록한다 (다른 애드온이나 사용자가 찍은 웨이포인트는 건드리지 않는다)
+            for _, e in ipairs(QTR.route) do
+                if e.wp and not TV.ValidTomTom(e.uid) then
+                    local ok, uid = pcall(TomTom.AddWaypoint, TomTom, e.wp[1], e.wp[2], e.wp[3], {
+                        title = e.label, persistent = false, minimap = true, world = true, from = "QuestsToRiches",
+                        silent = true, crazy = false,
+                    })
+                    if ok and uid then
+                        e.uid = uid
+                    end
+                end
+            end
+            if not (r.uid and TomTom.SetCrazyArrow and pcall(TomTom.SetCrazyArrow, TomTom, r.uid, 15, r.label)) then
+                Print(L["웨이포인트를 찍지 못했습니다: "] .. tostring(r.label))
+                return false
+            end
+        elseif not QTR.SetWaypoint(r.questID or ("portal" .. tostring(r.portal)), r.label, r.wp, nil, true) then
+            return false -- 찍지 못한 까닭은 SetWaypoint가 알렸다
+        end
+        local name = r.questID and (QTR.NoPrefix(r.title or tostring(r.questID)) .. ((r.zone and r.zone ~= "") and (" (" .. r.zone .. ")") or ""))
+            or (r.chatLabel or r.label)
+        Print(L["웨이포인트를 다음 목적지로 다시 맞췄습니다: "] .. tostring(name))
+        TV.UpdateWpButton()
+        return true
     end
 
     ---------------------------------------------------------------------------
@@ -7631,6 +7761,8 @@ QTR.SetupRoute = function()
             StopTicker()
             return
         end
+        -- 웨이포인트 복구 버튼 강조 (다른 웨이포인트가 지정되었는지, 1초마다)
+        TV.UpdateWpButton()
         -- 5초마다 만료 확인, 30초마다 내비게이션 창의 남은 시간 표시를 고쳐 그린다
         tickCount = tickCount + 1
         if tickCount % 5 == 0 and CheckExpired() then
@@ -8193,6 +8325,46 @@ QTR.SetupRoute = function()
         end
     end)
 
+    -- "웨이포인트 복구" 버튼 (2026-11-26 사용자 요청): "경로안내 중지" 바로 왼쪽, 경로 안내 중에만 보인다 (QTR.RestoreWaypoint).
+    --   평소에는 흐리게, 다른 웨이포인트가 지정된 것을 감지하면(TV.WpChanged, 1초마다) 밝게 하고 강조를 켠다. 채팅이나 소리는 없다.
+    --   바뀐 것을 저절로 되돌리지는 않는다 (다른 애드온이나 사용자와 화살표를 서로 빼앗지 않게)
+    TV.wpBtn = CreateButton(pop, L["웨이포인트 복구"], 120)
+    if TV.wpBtn.GetTextWidth then
+        local w = TV.wpBtn:GetTextWidth()
+        if type(w) == "number" and w + 24 > 120 then
+            TV.wpBtn:SetWidth(w + 24) -- 영어 등 글자가 길면 넓힌다
+        end
+    end
+    TV.wpBtn:Hide()
+    QTR.navWpBtn = TV.wpBtn -- 시험용
+    TV.wpBtn:SetScript("OnClick", function()
+        QTR.RestoreWaypoint()
+    end)
+    TV.wpBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        if TV.wpOff then
+            GameTooltip:SetText(L["다른 웨이포인트가 지정되어 있습니다"], 1, 0.82, 0)
+            GameTooltip:AddLine(L["웨이포인트 복구"], 1, 1, 1)
+        else
+            GameTooltip:SetText(L["웨이포인트 복구"])
+        end
+        GameTooltip:AddLine(L["다른 애드온이 웨이포인트를 바꿨을 때, 내비게이션의 다음 목적지로 다시 맞춥니다. 경로는 바꾸지 않습니다."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    TV.wpBtn:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    function TV.UpdateWpButton()
+        local off = QTR.route and TV.WpChanged() or false
+        TV.wpOff = off or nil
+        TV.wpBtn:SetAlpha(off and 1 or 0.6)
+        if off then
+            TV.wpBtn:LockHighlight()
+        else
+            TV.wpBtn:UnlockHighlight()
+        end
+    end
+
     -- 지역명 부분: " (지역명)" (지역을 모르면 빈 글자). 한국어가 아닌 클라이언트는 짧은 지역명 (QTR.ShortZone)
     local function ZoneText(zone)
         return (zone and zone ~= "") and (" (" .. QTR.ShortZone(zone) .. ")") or ""
@@ -8512,6 +8684,15 @@ QTR.SetupRoute = function()
         popActBtn:SetText(#route > 0 and L["경로안내 중지"] or L["대시보드로 돌아가기"])
         popActBtn:ClearAllPoints()
         popActBtn:SetPoint("BOTTOMRIGHT", pop, "BOTTOMRIGHT", -10, 10)
+        -- 웨이포인트 복구: 안내 중에만, "경로안내 중지" 왼쪽 (다 마친 화면에서는 숨긴다)
+        TV.wpBtn:ClearAllPoints()
+        TV.wpBtn:SetPoint("RIGHT", popActBtn, "LEFT", -6, 0)
+        if #route > 0 then
+            TV.UpdateWpButton()
+            TV.wpBtn:Show()
+        else
+            TV.wpBtn:Hide()
+        end
 
         pop:SetHeight(-y + 6 + 16 * footLines + 8 + 22 + 10)
         ShowPopup()
@@ -8526,6 +8707,7 @@ QTR.SetupRoute = function()
         end
         popSub:SetText(L["|cff808080현재 내비게이션 대기중|r"])
         popBand:Hide()
+        TV.wpBtn:Hide()
         for k = 1, #popRows do
             popRows[k].name:Hide()
             popRows[k].zone:Hide()

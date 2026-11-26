@@ -303,6 +303,11 @@ ns.Locales.enUS = {
         ["우클릭: 메뉴 (먼저, 마지막에, 이번만 빼기, 제외하기)"] = "Right-click: menu (first, last, skip this time, exclude)",
         ["우클릭: 다시 경로에 넣기"] = "Right-click: add back to the route",
         ["경로안내 중지"] = "Stop Navigation",
+        ["웨이포인트 복구"] = "Restore Waypoint",
+        ["다른 웨이포인트가 지정되어 있습니다"] = "A different waypoint is set",
+        ["다른 애드온이 웨이포인트를 바꿨을 때, 내비게이션의 다음 목적지로 다시 맞춥니다. 경로는 바꾸지 않습니다."] = "If another addon changes your waypoint, this points it back to the next stop in navigation. The route is not changed.",
+        ["웨이포인트를 다음 목적지로 다시 맞췄습니다: "] = "Waypoint set back to the next stop: ",
+        ["다시 맞출 목적지가 없습니다. 남은 단계에 위치가 없습니다."] = "No stop to point to. None of the remaining steps has a location.",
         ["|cffa335ee정점 보관함|r"] = "|cffa335eePinnacle Caches|r",
         -- 내비게이션 창 오른쪽 금액 칸 (좁아서 짧게)
         ["|cff808080정점 보관함|r##내비"] = "|cff808080Cache|r",
