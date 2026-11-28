@@ -498,7 +498,7 @@ local function InitDB()
     end
     -- 게임이 완료로 본 퀘스트(QTR 완료 기록 없음): { [캐릭터키] = { [퀘스트ID] = 그렇게 본 시각 } }, 완료 시각처럼 30일 뒤 지운다
     DB.flagDone = DB.flagDone or {}
-    -- 게임의 완료 표시를 믿지 않는 퀘스트(리에드린 주간, 잘아타스 추적, QTR.SILVERMOON_NOFLAG_IDS)는 예전에 남긴 것도 지운다
+    -- 게임의 완료 표시를 믿지 않는 퀘스트(리아드린 주간, 잘아타스 추적, QTR.SILVERMOON_NOFLAG_IDS)는 예전에 남긴 것도 지운다
     for _, list in pairs(DB.flagDone) do
         for questID, t in pairs(list) do
             if t < cutoff or QTR.SILVERMOON_NOFLAG_IDS[questID] then
@@ -1611,32 +1611,32 @@ QTR.SPECIAL_ASSIGNMENTS = {
 
 -- 실버문 주간 퀘스트 (2026-10-30 사용자 요청): 둘 다 최정상 보관함(279527)을 준다. 부자되기 탭 "정점 보관함" 묶음에서
 -- 두 퀘스트를 따로, 캐릭터별 이번 주 완료 여부로 보여 준다 (보관함 한 줄로는 둘 중 하나만 했는지 알 수 없어서)
---   잘아타스 추적은 퀘스트 하나. 리에드린 주간은 "한밤:" 퀘스트 10종 중 하나 (어느 것이든 이번 주에 하나 완료하면 완료)
+--   잘아타스 추적은 퀘스트 하나. 리아드린 주간은 "한밤:" 퀘스트 10종 중 하나 (어느 것이든 이번 주에 하나 완료하면 완료)
 --   퀘스트 ID 출처: Apex Ledger (Andrew, MIT License) Data.lua. 코드는 가져오지 않고 ID만
 QTR.SILVERMOON_CACHE = 279527
 QTR.SILVERMOON_WEEKLY = {
     -- 잘아타스 추적도 noFlag (2026-11-12 사용자 결정): 주간 초기화 뒤 이번 주에 없는 듯한데, 접속한 캐릭터(훗추 18:35, 랩값)를 게임이 완료로 알려
     --   시각 없는 "완료"가 되었다.
-    -- skipNext, cycleRef (2026-11-15 사용자 결정, 짐작으로 넣음): 리에드린과 같은 2주 주기인데 한 주 늦다. 11-05 주에 시작해 11-19 주에 새 주기.
+    -- skipNext, cycleRef (2026-11-15 사용자 결정, 짐작으로 넣음): 리아드린과 같은 2주 주기인데 한 주 늦다. 11-05 주에 시작해 11-19 주에 새 주기.
     --   10-29 주(앞 주기 둘째 주)와 11-05 주(새 주기 첫째 주)에 연달아 할 수 있었고, 11-05 주에 한 캐릭터(상암동누렁스, 봄이간다)는
     --   11-12 주에 베리사 윈드러너가 주지 않았으며, 한 번도 안 한 마래푸누렁스는 11-12 주에 받았다.
-    --   2026-11-19 초기화 뒤 사용자 확인: 베리사 윈드러너가 잘아타스 추적을 다시 주고, 리에드린 주간은 주지 않음 (둘 다 2주 주기, 한 주 엇갈림)
+    --   2026-11-19 초기화 뒤 사용자 확인: 베리사 윈드러너가 잘아타스 추적을 다시 주고, 리아드린 주간은 주지 않음 (둘 다 2주 주기, 한 주 엇갈림)
     { key = "xalatath", name = L["잘아타스 추적"], noFlag = true, skipNext = true,
       cycleRef = time({ year = 2026, month = 11, day = 6, hour = 12 }), ids = { 98172 } },
     -- 93913 야외 우두머리, 93769 주거, 93889 연회, 93890 풍요, 93891 하란다르 전설, 93892 스토마리온 공격,
     -- 93909 구렁, 93910 사냥감, 93911 던전, 93912 공격대
-    -- noFlag: 게임의 완료 표시(IsQuestFlaggedCompleted)를 믿지 않는다 (2026-11-05 사용자 제보: 리에드린 주간이 없는 주인데 "완료").
+    -- noFlag: 게임의 완료 표시(IsQuestFlaggedCompleted)를 믿지 않는다 (2026-11-05 사용자 제보: 리아드린 주간이 없는 주인데 "완료").
     --   저장 데이터에서 10종이 캐릭터마다 접속 시각에 한꺼번에 완료로 잡혔고, 실제로 한 것은 하나(10-29 93913, 보관함 출처 기록)뿐이었다.
     --   그래서 이 줄은 QTR이 직접 본 완료(QUEST_TURNED_IN)와 수행중만 쓴다. QTR이 꺼진 채 완료한 것은 잡지 못한다
     -- skipNext: 한 번 하면 다음 주에는 받을 수 없다 (2026-11-07 사용자 제보: 10-29에 한 13캐릭터는 11-05 주에 퀘스트가 없고,
     --   이번 주 처음 만렙이 된 캐릭터는 받음. 유럽 포럼에도 같은 글). 그 캐릭터는 이번 주 "지난주 완료"로 빼고 개수에서도 뺀다.
     --   2주 주기인지는 11-12 초기화 뒤 13캐릭터가 다시 받는지 봐야 확정 (확인 불가). 위 완료 표시도 "지금 받을 수 없음"이었던 것으로 보인다
-    -- 93766 전역 퀘스트 (2026-11-14 사용자 제보: 인구학이 이번 주 리에드린 퀘스트를 했는데 부자되기 탭에 없었다.
+    -- 93766 전역 퀘스트 (2026-11-14 사용자 제보: 인구학이 이번 주 리아드린 퀘스트를 했는데 부자되기 탭에 없었다.
     --   최정상 보관함을 93766 보상으로 받은 기록만 있었다. wowhead 이름 "Midnight: World Quests", 보상 최정상 보관함과 불꽃)
     -- cycleRef (2026-11-14 사용자 제보로 고침): 2주 주기는 캐릭터마다가 아니라 모두 같다. 10-29 주에 시작해 11-12 주에 새 주기.
     --   상암동누렁스는 11-05 주(주기 둘째 주) 11-11에 처음 했는데 11-12 주에 다시 받았다 (93766). 주기 첫째 주에는 "지난주 완료"로 빼지 않는다.
     --   cycleRef는 주기 첫째 주 안의 아무 때 (10-30 12시). 한국 말고 다른 지역도 같은 주에 주기가 시작하는지는 확인 불가
-    { key = "liadrin", name = L["리에드린 주간 퀘스트"], noFlag = true, skipNext = true,
+    { key = "liadrin", name = L["리아드린 주간 퀘스트"], noFlag = true, skipNext = true,
       cycleRef = time({ year = 2026, month = 10, day = 30, hour = 12 }),
       ids = { 93913, 93766, 93769, 93889, 93890, 93891, 93892, 93909, 93910, 93911, 93912 } },
 }
@@ -4220,7 +4220,7 @@ local function GetQuestDoneTime(key, questID, since)
             end
         end
     end
-    -- 리에드린 주간(QTR.SILVERMOON_NOFLAG_IDS)은 게임의 완료 표시를 믿지 않는다 (직접 본 완료 기록만)
+    -- 리아드린 주간(QTR.SILVERMOON_NOFLAG_IDS)은 게임의 완료 표시를 믿지 않는다 (직접 본 완료 기록만)
     if QTR.SILVERMOON_NOFLAG_IDS[questID] then
         return nil
     end
@@ -4249,7 +4249,7 @@ function QTR.ScanWeeklyFlags()
     local now = time()
     for questID in pairs(QTR.SILVERMOON_WEEKLY_IDS) do
         local ok, done = false, false
-        if not QTR.SILVERMOON_NOFLAG_IDS[questID] then -- 리에드린 주간, 잘아타스 추적은 완료 표시를 믿지 않는다 (SILVERMOON_WEEKLY noFlag)
+        if not QTR.SILVERMOON_NOFLAG_IDS[questID] then -- 리아드린 주간, 잘아타스 추적은 완료 표시를 믿지 않는다 (SILVERMOON_WEEKLY noFlag)
             ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, questID)
         end
         if ok and done then
@@ -4341,7 +4341,7 @@ function QTR.WeeklyState(key, w, weekStart)
     return L["|cffffd100수행중|r"], 0
 end
 
--- 실버문 주간 한 칸(잘아타스 추적, 리에드린 주간)의 이번 주 완료 시각: 칸의 퀘스트 중 하나라도 완료했으면 그 시각
+-- 실버문 주간 한 칸(잘아타스 추적, 리아드린 주간)의 이번 주 완료 시각: 칸의 퀘스트 중 하나라도 완료했으면 그 시각
 --   (시각을 모르면 math.huge), 미완료면 nil. 반환 둘째: 완료한 퀘스트 ID
 function QTR.WeeklyDoneTime(key, w, weekStart)
     local best, bestID
@@ -4354,7 +4354,7 @@ function QTR.WeeklyDoneTime(key, w, weekStart)
     return best, bestID
 end
 
--- 한 번 하면 다음 주에는 받을 수 없는 칸(w.skipNext, 리에드린 주간과 잘아타스 추적)을 그 캐릭터가 지난주에 했나: 했으면 그 시각, 아니면 nil
+-- 한 번 하면 다음 주에는 받을 수 없는 칸(w.skipNext, 리아드린 주간과 잘아타스 추적)을 그 캐릭터가 지난주에 했나: 했으면 그 시각, 아니면 nil
 --   이번 주에 했거나 받아 둔 캐릭터는 부르는 쪽이 먼저 거른다 (받아 두었으면 받을 수 있는 것이므로 그쪽이 우선)
 --   기록: QTR 완료 기록(turnIns), 또는 최정상 보관함을 그 퀘스트 보상으로 받은 기록(cacheGets의 q.
 --   실버문 주간 ID를 넣기(10-30) 전에 한 것은 이것만 남아 있다)
@@ -9309,7 +9309,7 @@ end
 -- hidden: 이 퀘스트가 지도에 안 보이는 캐릭터 { [캐릭터키] = true } (맨 아래에 "안 보임"으로)
 -- notGold: 이 캐릭터에게는 보상이 골드가 아님 { [캐릭터키] = true } (맨 아래에 "골드 아님"으로)
 -- state(캐릭터키): 미완료일 때 "미완료" 대신 보일 상태 글자와 정렬 순서 (nil이면 "미완료", 순서 1)
---   실버문 주간 퀘스트 수행중 진행도(순서 0, 2026-11-01), 특별 과제 잠김(2), 리에드린 지난주 완료(2), 미확인(3)
+--   실버문 주간 퀘스트 수행중 진행도(순서 0, 2026-11-01), 특별 과제 잠김(2), 리아드린 지난주 완료(2), 미확인(3)
 local function AddCharRows(entries, targets, doneTime, extraText, hidden, notGold, state)
     local rows, hiddenRows = {}, {}
     for _, key in ipairs(targets) do
@@ -9681,7 +9681,7 @@ function QTR:UpdateRich()
     -- 실버문 주간에 관심 없는 사람에게 숙제처럼 보이면 안 된다)
     --   수행중(받아 둔) 캐릭터가 있어도 그린다 (2026-11-01)
     local weeklyRows = {}
-    --   지난주에 해서 이번 주에 받을 수 없는 캐릭터(리에드린, QTR.WeeklyLastWeek)는 개수에서 뺀다 (2026-11-07)
+    --   지난주에 해서 이번 주에 받을 수 없는 캐릭터(리아드린, QTR.WeeklyLastWeek)는 개수에서 뺀다 (2026-11-07)
     for _, w in ipairs(QTR.SILVERMOON_WEEKLY) do
         local done, doing, skip = 0, 0, 0
         for _, k in ipairs(targets) do
@@ -9737,7 +9737,7 @@ function QTR:UpdateRich()
         end
     end
 
-    -- 실버문 주간 퀘스트 두 줄 (2026-10-30 사용자 요청): "잘아타스 추적 (실버문)", "리에드린 주간 퀘스트 (실버문)"
+    -- 실버문 주간 퀘스트 두 줄 (2026-10-30 사용자 요청): "잘아타스 추적 (실버문)", "리아드린 주간 퀘스트 (실버문)"
     --   줄: 이름 | 주간 초기화까지 | 최정상 보관함 아이콘 | 이번 주 완료한 캐릭터 수 / 만렙 캐릭터 수
     --   이번 주에 완료한 캐릭터가 있는 줄만 (weeklyRows, 위에서 센다)
     --   펼치면 캐릭터별 완료 시각과 최정상 보관함 "미개봉 n" (가방 개수라 두 줄에 똑같이 나온다)

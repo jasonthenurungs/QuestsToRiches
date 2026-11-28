@@ -1,4 +1,4 @@
-# 리에드린 주간: 지난주에 한 캐릭터는 이번 주에 받을 수 없다 (2026-11-07 사용자 제보). '지난주 완료'로 보이고 개수에서 뺀다
+# 리아드린 주간: 지난주에 한 캐릭터는 이번 주에 받을 수 없다 (2026-11-07 사용자 제보). '지난주 완료'로 보이고 개수에서 뺀다
 import os as _os
 TD = _os.path.dirname(_os.path.abspath(__file__)) + '/'
 from lupa import LuaRuntime
@@ -107,12 +107,12 @@ lua.eval(r'''function(QTR, out)
     end
   end
 
-  print("== 1) 지난주에 리에드린을 한 캐릭터는 이번 주 '지난주 완료', 개수에서 뺌 (2026-11-07 사용자 제보)")
+  print("== 1) 지난주에 리아드린을 한 캐릭터는 이번 주 '지난주 완료', 개수에서 뺌 (2026-11-07 사용자 제보)")
   -- 여름이간다: 실버문 주간 ID를 넣기 전처럼 보관함 출처 기록만 (지난주)
   DB.cacheGets["여름이간다-데스윙"] = { { id = CACHE, n = 1, t = weekStart - 2 * 86400, q = 93913 } }
   -- 격냥패딩: QTR 완료 기록 (지난주)
   DB.turnIns["격냥패딩-데스윙"] = { [93913] = weekStart - 86400 }
-  -- 인구학: 2주 전 리에드린, 지난주 보관함은 잘아타스 추적 출처, 다른 보관함의 리에드린 출처 -> 지난주 아님
+  -- 인구학: 2주 전 리아드린, 지난주 보관함은 잘아타스 추적 출처, 다른 보관함의 리아드린 출처 -> 지난주 아님
   DB.turnIns["인구학-데스윙"] = { [93913] = weekStart - 8 * 86400, [98172] = now - 100 }
   DB.cacheGets["인구학-데스윙"] = { { id = CACHE, n = 1, t = weekStart - 86400, q = 98172 },
                                    { id = 12345, n = 1, t = weekStart - 86400, q = 93910 } }
@@ -120,17 +120,17 @@ lua.eval(r'''function(QTR, out)
   DB.weeklyOn["봄이간다-데스윙"] = { t = now - 60, ids = { [93909] = true }, prog = { [93909] = { r = 3, f = 0 } } }
   ONQUEST[93909] = true
   SlashCmdList["QUESTSTORICHES"]("rich")
-  rows("리에드린 0/2 (4명 중 지난주 2명 뺌), 잘아타스는 1/4 그대로")
+  rows("리아드린 0/2 (4명 중 지난주 2명 뺌), 잘아타스는 1/4 그대로")
   show("캐릭터별")
   print("== 2) 지난주에 했어도 이번 주에 받아 두었으면 수행중 (받을 수 있는 것)")
   DB.weeklyOn["격냥패딩-데스윙"] = { t = now - 60, ids = { [93910] = true } }
-  rows("리에드린 0/3")
+  rows("리아드린 0/3")
   show("격냥패딩 수행중")
   print("== 3) 봄이간다가 완료")
   DB.weeklyOn["격냥패딩-데스윙"] = nil
   ONQUEST[93909] = nil
   QTR:QUEST_TURNED_IN("x", 93909, 0, 0)
-  rows("리에드린 1/2")
+  rows("리아드린 1/2")
   show("봄이간다 완료")
   print("== 4) 경계: 지난주 시작 직전(2주 전)과 이번 주 시작 직전")
   DB.cacheGets["여름이간다-데스윙"][1].t = weekStart - 7 * 86400 - 1

@@ -95,13 +95,13 @@ lua.eval(r'''function(QTR, out)
   expand(98172)
   rows("잘아타스 추적 펼침")
 
-  print("== 3) 리에드린 주간: 완료한 캐릭터 없이 수행중만 있어도 줄을 그린다 (격냥패딩이 이번 주 접속 때 받아 둠)")
+  print("== 3) 리아드린 주간: 완료한 캐릭터 없이 수행중만 있어도 줄을 그린다 (격냥패딩이 이번 주 접속 때 받아 둠)")
   DB.weeklyOn["격냥패딩-데스윙"] = { t = now - 3600, ids = { [93910] = true } }
   -- 인구학은 지난주에 받아 둔 것만 보였다 (이번 주는 모름 -> 미완료)
   DB.weeklyOn["인구학-데스윙"] = { t = now - 8 * 86400, ids = { [93910] = true } }
-  rows("리에드린 주간 줄 생김 (접힘)")
-  print("  격냥패딩 리에드린 수행중: " .. tostring(QTR.WeeklyOnQuest("격냥패딩-데스윙", QTR.SILVERMOON_WEEKLY[2], time() - 15 * 3600)))
-  print("  인구학 리에드린 수행중 (지난주 기록): " .. tostring(QTR.WeeklyOnQuest("인구학-데스윙", QTR.SILVERMOON_WEEKLY[2], time() - 15 * 3600)))
+  rows("리아드린 주간 줄 생김 (접힘)")
+  print("  격냥패딩 리아드린 수행중: " .. tostring(QTR.WeeklyOnQuest("격냥패딩-데스윙", QTR.SILVERMOON_WEEKLY[2], time() - 15 * 3600)))
+  print("  인구학 리아드린 수행중 (지난주 기록): " .. tostring(QTR.WeeklyOnQuest("인구학-데스윙", QTR.SILVERMOON_WEEKLY[2], time() - 15 * 3600)))
 
   print("== 4) 봄이간다가 잘아타스 추적을 포기 (QUEST_REMOVED) -> 미완료")
   ONQUEST[98172] = nil

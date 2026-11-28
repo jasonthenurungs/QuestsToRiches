@@ -1,4 +1,4 @@
-# 리에드린 주간 93766 "Midnight: World Quests" (2026-11-14 사용자 제보: 인구학이 이번 주 리에드린 퀘스트를 했는데 부자되기 탭에 없음)
+# 리아드린 주간 93766 "Midnight: World Quests" (2026-11-14 사용자 제보: 인구학이 이번 주 리아드린 퀘스트를 했는데 부자되기 탭에 없음)
 #   목록에 없던 ID라 완료 기록(turnIns)이 남지 않고 최정상 보관함 받은 기록(cacheGets의 q=93766)만 남았다.
 #   목록에 넣고, 실버문 주간은 보관함 받은 기록도 이번 주 완료로 본다 (run79 준비 부분 사용)
 import os as _os
@@ -90,7 +90,7 @@ lua.eval(r'''function(QTR, out)
   end
 
 
-  print("== 1) 93766이 리에드린 칸에 있음: " .. tostring(QTR.SILVERMOON_WEEKLY_IDS[93766]) .. ", 완료 표시 안 믿음: " .. tostring(QTR.SILVERMOON_NOFLAG_IDS[93766]))
+  print("== 1) 93766이 리아드린 칸에 있음: " .. tostring(QTR.SILVERMOON_WEEKLY_IDS[93766]) .. ", 완료 표시 안 믿음: " .. tostring(QTR.SILVERMOON_NOFLAG_IDS[93766]))
   local W
   for _, w in ipairs(QTR.SILVERMOON_WEEKLY) do if w.key == "liadrin" then W = w end end
   local since = now - 3 * 86400
@@ -107,7 +107,7 @@ lua.eval(r'''function(QTR, out)
   print("  둘째 주에 한 캐릭터(상암동누렁스 11-11), 새 주기 첫째 주에 보면 지난주 완료: " .. tostring(QTR.WeeklyLastWeek("격냥패딩-데스윙", W, ws1 + 2 * WK) ~= nil))
   DB.cacheGets["격냥패딩-데스윙"] = { { id = 279527, n = 1, t = ws1 + 2 * WK + 1000, q = 93766 } }
   print("  다음 주기 첫째 주에 한 캐릭터, 그 둘째 주에 보면 지난주 완료: " .. tostring(QTR.WeeklyLastWeek("격냥패딩-데스윙", W, ws1 + 3 * WK) ~= nil))
-  -- 잘아타스 추적도 2주 주기, 리에드린보다 한 주 늦게 (2026-11-15 사용자 결정, 짐작): 11-05 주 시작, 11-19 주 새 주기
+  -- 잘아타스 추적도 2주 주기, 리아드린보다 한 주 늦게 (2026-11-15 사용자 결정, 짐작): 11-05 주 시작, 11-19 주 새 주기
   local X
   for _, w in ipairs(QTR.SILVERMOON_WEEKLY) do if w.key == "xalatath" then X = w end end
   local function ws(m, d) return time({ year = 2026, month = m, day = d, hour = 8 }) end
@@ -122,6 +122,6 @@ lua.eval(r'''function(QTR, out)
   DB.turnIns["격냥패딩-데스윙"] = nil
   DB.cacheGets["격냥패딩-데스윙"] = { { id = 279527, n = 1, t = now - 8 * 86400, q = 93766 } }
   SlashCmdList["QUESTSTORICHES"]("rich")
-  rows("3) 부자되기 탭: 리에드린 줄 인구학 완료 1/3 (격냥패딩 기록은 8일 전이라 실제 주간 경계로는 지난주 밖)")
+  rows("3) 부자되기 탭: 리아드린 줄 인구학 완료 1/3 (격냥패딩 기록은 8일 전이라 실제 주간 경계로는 지난주 밖)")
   print("== end")
 end''')(addon, out)
