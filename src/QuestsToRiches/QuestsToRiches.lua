@@ -76,6 +76,8 @@ local COL = {
     --   (골드퀘 탭 보관함 줄은 보상 칸에 "미개봉 1" 같은 글자가 있어 위의 cacheName, cacheTime 그대로, 2026-10-31)
     richCacheName = { x = 20, w = 235 },
     richCacheTime = { x = 250, w = 90 },
+    -- 실버문 주간 줄 이름: 끝에 "n주차"가 붙어 조금 넓게 (2026-12-09). 시간 글자("6d 23h 59m")는 오른쪽 정렬이라 약 275부터
+    richWeeklyName = { x = 20, w = 255 },
     -- 보유량 탭 상세: 접속 표시 / 보유 골드(조금 왼쪽) / 전일비 / 비중
     holdDot = { x = 176, w = 16 },
     holdGold = { x = 194, w = 82 },
@@ -2462,6 +2464,7 @@ function QTR.ShowRowTooltip(btn)
     local questID, itemID = rawget(btn, "tipQuest"), rawget(btn, "tipItem")
     local tipLines = rawget(btn, "tipLines")
     local tipPOI = rawget(btn, "tipPOI")
+    local tipNote = rawget(btn, "tipNote") -- 줄 툴팁 끝에 붙이는 한 줄 설명 { title, text, color } (퀘스트 없는 줄은 이것만)
     -- 주의: 게임의 툴팁 위젯(GameTooltip_AddWidgetSet)이나 세계 지도 툴팁 함수(TaskPOI_OnEnter 등)를 부르지 않는다.
     -- 한밤부터 그 함수들은 "비밀 값"을 다루는데, 애드온이 부르면 툴팁 부품이 오염되어
     -- 나중에 세계 지도의 특별 과제 툴팁 등 게임 자체 코드에서 오류가 난다. 아는 정보로 글자만 직접 쓴다.
@@ -2509,6 +2512,15 @@ function QTR.ShowRowTooltip(btn)
         end
         local src = DB.cacheSources["q" .. questID]
         QTR.AddQuestDetails(questID, src and src.itemID)
+        if tipNote then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(tipNote.text, tipNote.color[1], tipNote.color[2], tipNote.color[3], true)
+        end
+        GameTooltip:Show()
+    elseif tipNote then
+        GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
+        GameTooltip:SetText(tipNote.title, 1, 0.82, 0)
+        GameTooltip:AddLine(tipNote.text, tipNote.color[1], tipNote.color[2], tipNote.color[3], true)
         GameTooltip:Show()
     elseif itemID then
         GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
@@ -2809,7 +2821,7 @@ local function RenderList(list, entries)
     for i, entry in ipairs(entries) do
         local btn = list.clicks[i]
         if type(entry) == "table" and (entry.onClick or entry.onRightClick or entry.tipQuest or entry.tipItem
-            or entry.tipLines or entry.tipPOI) then
+            or entry.tipLines or entry.tipPOI or entry.tipNote) then
             if not btn then
                 btn = CreateFrame("Button", nil, list.content)
                 local hl = btn:CreateTexture(nil, "HIGHLIGHT")
@@ -2830,7 +2842,8 @@ local function RenderList(list, entries)
             btn:SetSize(LIST_WIDTH, lineHeight)
             btn.leftFn, btn.rightFn = entry.onClick, entry.onRightClick
             btn.tipQuest, btn.tipItem, btn.tipLines, btn.tipPOI = entry.tipQuest, entry.tipItem, entry.tipLines, entry.tipPOI
-            if entry.tipQuest or entry.tipItem or entry.tipLines or entry.tipPOI then
+            btn.tipNote = entry.tipNote
+            if entry.tipQuest or entry.tipItem or entry.tipLines or entry.tipPOI or entry.tipNote then
                 btn:SetScript("OnEnter", QTR.ShowRowTooltip)
                 btn:SetScript("OnLeave", QTR.HideRowTooltip)
             else
@@ -4354,6 +4367,15 @@ function QTR.WeeklyDoneTime(key, w, weekStart)
     return best, bestID
 end
 
+-- 2주 주기에서 weekStart가 든 주가 몇 주차인가: 1 또는 2, 주기가 없는 칸은 nil (2026-12-09 사용자 요청: 부자되기 탭 줄에 표시)
+--   w.cycleRef가 든 주가 1주차, 그로부터 짝수 주 뒤도 1주차. 1주차에는 모두 받고, 2주차에는 1주차에 한 캐릭터는 못 받는다
+function QTR.WeeklyCycleWeek(w, weekStart)
+    if not w.cycleRef then
+        return nil
+    end
+    return (math.floor((w.cycleRef - weekStart) / (7 * 86400)) % 2 == 0) and 1 or 2
+end
+
 -- 한 번 하면 다음 주에는 받을 수 없는 칸(w.skipNext, 리아드린 주간과 잘아타스 추적)을 그 캐릭터가 지난주에 했나: 했으면 그 시각, 아니면 nil
 --   이번 주에 했거나 받아 둔 캐릭터는 부르는 쪽이 먼저 거른다 (받아 두었으면 받을 수 있는 것이므로 그쪽이 우선)
 --   기록: QTR 완료 기록(turnIns), 또는 최정상 보관함을 그 퀘스트 보상으로 받은 기록(cacheGets의 q.
@@ -4362,8 +4384,8 @@ function QTR.WeeklyLastWeek(key, w, weekStart)
     if not w.skipNext then
         return nil
     end
-    -- 2주 주기의 첫째 주면 지난주에 했어도 이번 주에 다시 받는다 (w.cycleRef가 든 주에서 짝수 주 뒤)
-    if w.cycleRef and math.floor((w.cycleRef - weekStart) / (7 * 86400)) % 2 == 0 then
+    -- 2주 주기의 첫째 주면 지난주에 했어도 이번 주에 다시 받는다
+    if QTR.WeeklyCycleWeek(w, weekStart) == 1 then
         return nil
     end
     local from = weekStart - 7 * 86400
@@ -9743,20 +9765,29 @@ function QTR:UpdateRich()
     --   이번 주에 완료한 캐릭터가 있는 줄만 (weeklyRows, 위에서 센다)
     --   펼치면 캐릭터별 완료 시각과 최정상 보관함 "미개봉 n" (가방 개수라 두 줄에 똑같이 나온다)
     --   두 퀘스트가 같은 최정상 보관함을 주므로 아래 다른 정점 보관함 줄에서는 최정상 보관함을 뺀다
+    --   이름 끝에 2주 주기 몇 주차인지 (2026-12-09 사용자 요청): 1주차 초록, 2주차 회색. 툴팁에 한 줄 설명
     for _, row in ipairs(weeklyRows) do
         local w, done = row.w, row.done
         local key = "weekly" .. w.key
+        local cw = QTR.WeeklyCycleWeek(w, weekStart)
+        local tag = cw and (" " .. (cw == 1 and "|cff00ff00" or "|cff808080") .. L["%d주차"]:format(cw) .. "|r") or ""
         local function doneTime(k)
             return (QTR.WeeklyDoneTime(k, w, weekStart))
         end
         table.insert(entries, {
             Cell(ExpandMark(key), RICH_COL.mark),
-            Cell("|cffffffff" .. QTR.WeeklyName(w) .. " (" .. smName .. ")|r", COL.richCacheName),
+            Cell("|cffffffff" .. QTR.WeeklyName(w) .. " (" .. smName .. ")|r" .. tag, COL.richWeeklyName),
             Cell(FormatTimeLeft(nextReset - now), COL.richCacheTime, "RIGHT"),
             Cell("|T" .. GetItemIconSafe(QTR.SILVERMOON_CACHE) .. ":0|t", COL.gold, "RIGHT"),
             Cell(FormatProgress(done, #targets - row.skip), COL.pct, "RIGHT"),
             onClick = ToggleExpanded(key),
             tipQuest = (#w.ids == 1) and w.ids[1] or nil,
+            tipNote = cw and {
+                title = QTR.WeeklyName(w),
+                text = cw == 1 and L["2주 주기 1주차: 모든 캐릭터가 받을 수 있습니다."]
+                    or L["2주 주기 2주차: 지난주에 한 캐릭터는 받을 수 없습니다. 다음 초기화에 새 주기가 시작됩니다."],
+                color = cw == 1 and { 0, 1, 0 } or { 0.7, 0.7, 0.7 },
+            } or nil,
         })
         if rich.expanded[key] then
             AddCharRows(entries, targets, doneTime, function(k)

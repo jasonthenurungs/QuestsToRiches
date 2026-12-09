@@ -58,6 +58,10 @@ ns.Locales.enUS = {
         [" |cff808080(제외)|r"] = " |cff808080(excluded)|r",
         ["잘아타스 추적"] = "Xal'atath weekly quest",
         ["리아드린 주간 퀘스트"] = "Liadrin weekly quest",
+        -- 실버문 주간 2주 주기 몇 주차 (줄 이름 끝, 툴팁)
+        ["%d주차"] = "Week %d",
+        ["2주 주기 1주차: 모든 캐릭터가 받을 수 있습니다."] = "Week 1 of 2: every character can take it.",
+        ["2주 주기 2주차: 지난주에 한 캐릭터는 받을 수 없습니다. 다음 초기화에 새 주기가 시작됩니다."] = "Week 2 of 2: characters who did it last week cannot take it. A new cycle starts at the next reset.",
         ["보관함 출처 학습: "] = "Learned cache source: ",
         ["정점 보관함 획득: "] = "Pinnacle Cache received: ",
         ["정점 보관함%s +%s / 오늘 합계 %s"] = "Pinnacle Cache%s +%s / today %s",
