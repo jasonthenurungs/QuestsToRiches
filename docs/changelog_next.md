@@ -1,7 +1,7 @@
 ## Next
 
 ### New
-- Get Rich tab: the Xal'atath and Liadrin rows now show which week of their two-week cycle it is.
+- Riches tab: the Xal'atath and Liadrin rows now show which week of their two-week cycle it is.
   Week 1 (green): every character can take it. Week 2 (gray): characters who did it last week cannot.
 
 ### Changes
