@@ -1,5 +1,5 @@
 # 부자되기 탭 실버문 주간 줄에 2주 주기 몇 주차인지 (2026-12-09 사용자 요청: 깔끔하면서도 명료하게)
-#   줄 이름 끝 "1주차"(초록, 모두 받을 수 있음) / "2주차"(회색, 지난주에 한 캐릭터는 못 받음), 툴팁에 한 줄 설명 (run98 준비 부분 사용)
+#   줄 이름 끝 "1주차"(모두 받을 수 있음) / "2주차"(지난주에 한 캐릭터는 못 받음), 둘 다 초록, 툴팁에 한 줄 설명 (run98 준비 부분 사용)
 import os as _os
 TD = _os.path.dirname(_os.path.abspath(__file__)) + '/'
 from lupa import LuaRuntime
@@ -120,7 +120,7 @@ lua.eval(r'''function(QTR, out)
   print("  미국, 유럽 초기화 주도 한국 같은 주와 같은 주차: " .. tostring(same))
   print("  주기 없는 칸: " .. tostring(QTR.WeeklyCycleWeek({ ids = { 1 } }, ws(12, 3))))
 
-  print("== 2) 부자되기 탭 (시험 시각 10-16, 리아드린 1주차 초록, 잘아타스 2주차 회색)")
+  print("== 2) 부자되기 탭 (시험 시각 10-16, 리아드린 1주차, 잘아타스 2주차, 둘 다 초록)")
   DB.cacheGets["봄이간다-데스윙"] = { { id = 279527, n = 1, t = now - 700, q = 98172 } }
   SlashCmdList["QUESTSTORICHES"]("rich")
   QTR:Refresh()

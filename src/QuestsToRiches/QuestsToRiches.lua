@@ -9765,12 +9765,12 @@ function QTR:UpdateRich()
     --   이번 주에 완료한 캐릭터가 있는 줄만 (weeklyRows, 위에서 센다)
     --   펼치면 캐릭터별 완료 시각과 최정상 보관함 "미개봉 n" (가방 개수라 두 줄에 똑같이 나온다)
     --   두 퀘스트가 같은 최정상 보관함을 주므로 아래 다른 정점 보관함 줄에서는 최정상 보관함을 뺀다
-    --   이름 끝에 2주 주기 몇 주차인지 (2026-12-09 사용자 요청): 1주차 초록, 2주차 회색. 툴팁에 한 줄 설명
+    --   이름 끝에 2주 주기 몇 주차인지 (2026-12-09 사용자 요청): 둘 다 초록 (처음엔 2주차 회색이었으나 같은 날 사용자 요청으로 같게). 툴팁에 한 줄 설명
     for _, row in ipairs(weeklyRows) do
         local w, done = row.w, row.done
         local key = "weekly" .. w.key
         local cw = QTR.WeeklyCycleWeek(w, weekStart)
-        local tag = cw and (" " .. (cw == 1 and "|cff00ff00" or "|cff808080") .. L["%d주차"]:format(cw) .. "|r") or ""
+        local tag = cw and (" |cff00ff00" .. L["%d주차"]:format(cw) .. "|r") or ""
         local function doneTime(k)
             return (QTR.WeeklyDoneTime(k, w, weekStart))
         end
@@ -9786,7 +9786,7 @@ function QTR:UpdateRich()
                 title = QTR.WeeklyName(w),
                 text = cw == 1 and L["2주 주기 1주차: 모든 캐릭터가 받을 수 있습니다."]
                     or L["2주 주기 2주차: 지난주에 한 캐릭터는 받을 수 없습니다. 다음 초기화에 새 주기가 시작됩니다."],
-                color = cw == 1 and { 0, 1, 0 } or { 0.7, 0.7, 0.7 },
+                color = { 0, 1, 0 },
             } or nil,
         })
         if rich.expanded[key] then
