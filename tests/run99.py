@@ -2,7 +2,7 @@
 #   배운 던전 중 가장 빨라지는 곳 하나. 이름은 아는 던전 이름, 모르면 게임의 주문 이름. 입구 어림 좌표는 한 번 쓰면 실제로 내린 곳으로 바꾼다
 #   (run70 준비 부분 사용. 마이사라 1254559, 윈드러너 첨탑 1254400, 공결탑 제나스 1254563(공허폭풍))
 #   시즌 2 (같은 날 추가): 날로라크의 소굴 1286807 (줄아만 실측 입구). 설정창 던전별 켜고 끄기 (DB.settings.mplusOff)
-#   설정창 칸은 아홉 곳 모두, 배우지 않은 던전은 회색에 툴팁 "아직 배우지 않았습니다" (같은 날 사용자 요청)
+#   설정창 칸은 여덟 곳 모두, 배우지 않은 던전은 회색에 툴팁 "아직 배우지 않았습니다" (같은 날 사용자 요청)
 import os as _os
 TD = _os.path.dirname(_os.path.abspath(__file__)) + '/'
 from lupa import LuaRuntime
@@ -161,7 +161,7 @@ lua.eval(r'''function(QTR, out)
   cdAll(nil)
   KNOWN[XEN] = nil
   route("8) 조각난 핵을 모름 -> 마이사라나 윈드러너 중 하나만")
-  print("==T 9) 설정창 던전별 칸: 아홉 곳 모두, 배우지 않은 던전은 회색")
+  print("==T 9) 설정창 던전별 칸: 여덟 곳 모두, 배우지 않은 던전은 회색")
   local each = OPTIONS.args.travelGroup.args.travelMaisaraEach
   KNOWN[1286807] = true
   local keys = {}

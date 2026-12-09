@@ -5617,9 +5617,11 @@ QTR.SetupRoute = function()
     --   주문 ID는 사용자 게임 확인 (영웅의 길 묶음 246, 같은 날: 시즌 1 네 곳 배움). 입구: 마이사라는 /qtr pos 실측(measured),
     --   나머지는 method.gg 좌표로 시작하고 한 번 쓰면 실제로 내린 곳을 기억한다 (DB.travelDest.mplus[주문])
     --   이름과 주문 대응: 시즌 1은 사용자가 게임 설명으로 확인, 시즌 2(사용자는 아직 안 배움)는 사용자가 wowhead로 확인 (같은 날)
-    --   시즌 2 입구: 눈부신 골짜기, 공허흉터 투기장, 날로라크의 소굴은 /qtr pos 실측 (같은 날), 송곳니의 제단은 method.gg 좌표,
+    --   시즌 2 입구: 눈부신 골짜기, 공허흉터 투기장, 날로라크의 소굴은 /qtr pos 실측 (같은 날),
     --   죽음의 골목은 실버문 동쪽 아스탈로르의 성소 곁 어림 (여러 안내가 56~57, 61로 조금씩 다름)
     --   던전별 끄기: DB.settings.mplusOff[주문] = true (설정창, 2026-11-14 사용자 요청)
+    --   송곳니의 제단(1286812)은 뺌 (2026-12-09 사용자 요청: 포탈을 타면 아탈우텍 금고 안 제단 앞에 내리는데
+    --   거기서는 날 수 없어 나오기 힘들다). 설정창 칸도 없다. 예전 설정의 mplusOff[1286812]는 남아도 쓰지 않는다
     TV.MPLUS = {
         { spell = 1254559, name = L["마이사라 동굴"], map = 2437, x = 0.445193, y = 0.393821, measured = true },
         { spell = 1254400, name = L["윈드러너 첨탑"], map = 2395, x = 0.3563, y = 0.7887 },
@@ -5629,7 +5631,6 @@ QTR.SetupRoute = function()
         { spell = 1286804, name = L["공허흉터 투기장"], map = 2444, x = 0.537344, y = 0.345962, measured = true, zoneMap = 2405 },
         { spell = 1286807, name = L["날로라크의 소굴"], map = 2437, x = 0.313388, y = 0.834081, measured = true },
         { spell = 1286809, name = L["죽음의 골목"], map = 2393, x = 0.566, y = 0.610 },
-        { spell = 1286812, name = L["송곳니의 제단"], map = 2509, x = 0.4729, y = 0.6816 },
     }
     function TV.MplusBySpell(id)
         for _, e in ipairs(TV.MPLUS) do
@@ -5655,7 +5656,7 @@ QTR.SetupRoute = function()
         end
         return WorldPos(e.map, e.x, e.y)
     end
-    -- 설정창 던전별 켜고 끄기 칸 (2026-11-14 사용자 요청): 아홉 곳 모두 체크 칸을 두고, 배우지 않은 던전은 회색(끌 수 없음)에
+    -- 설정창 던전별 켜고 끄기 칸 (2026-11-14 사용자 요청): 여덟 곳 모두 체크 칸을 두고, 배우지 않은 던전은 회색(끌 수 없음)에
     --   마우스를 올리면 "아직 배우지 않았습니다". 배우지 않은 칸은 체크 없이 보이고, 배우면 켜진 채로 시작한다 (mplusOff에 없으므로)
     --   control: 회색이어도 툴팁이 뜨는 체크 칸 (QTR.RegisterDisabledTipCheckBox, 없으면 기본 체크 칸)
     function QTR.MplusOptionArgs(control)
@@ -10853,7 +10854,7 @@ local function BuildOptions()
                         get = function() return DB.settings.travelMaisaraOn == true end,
                         set = function(_, val) DB.settings.travelMaisaraOn = val or nil end,
                     },
-                    -- 던전별로 켜고 끄기 (2026-11-14 사용자 요청). 아홉 곳 모두 나오고 배우지 않은 던전은 회색 (QTR.MplusOptionArgs)
+                    -- 던전별로 켜고 끄기 (2026-11-14 사용자 요청). 여덟 곳 모두 나오고 배우지 않은 던전은 회색 (QTR.MplusOptionArgs)
                     --   위 설정을 켰을 때만 바꿀 수 있다 (묶음의 disabled가 안의 칸에도 걸린다)
                     travelMaisaraEach = {
                         type = "group", inline = true, name = L["쐐기 포탈을 쓸 던전"], order = 6.55,

@@ -192,7 +192,6 @@ ns.Locales.enUS = {
         ["공허흉터 투기장"] = "Voidscar Arena",
         ["날로라크의 소굴"] = "Den of Nalorakk",
         ["죽음의 골목"] = "Murder Row",
-        ["송곳니의 제단"] = "Altar of Fangs",
         -- 둔둔의 풍요로운 이동 수단 (장난감). 풍요 지점 이름과 지역 이름은 게임에서 읽는다
         ["둔둔 장난감"] = "Dundun toy",
         ["둔둔 장난감을"] = "Dundun toy",
