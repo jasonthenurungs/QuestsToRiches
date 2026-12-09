@@ -15,7 +15,7 @@ Works on Korean and English clients (all windows, settings and messages are tran
 - 2. Riches: every current gold quest and special assignment on your account,
   with how many max-level characters have completed each. Click a line for per-character status.
   Special assignments show whether each character has unlocked them ("Locked (n/3)"),
-  and Silvermoon weeklies show each character's progress ("35/100").
+  and Silvermoon weeklies show each character's progress ("35/100") and which week of their two-week cycle it is.
   Also recommends the next character to play. Sort classes into Preferred, Normal and Avoid by dragging them in Settings,
   and hover over the recommended name to see why it was picked.
 - 3. Earnings: gold from gold quests and special assignment caches by day, week, month or all time,
@@ -115,7 +115,7 @@ Works on Korean and English clients (all windows, settings and messages are tran
   잠금 해제된 특별 과제는 따로 모아 보여 주고, 잠긴 특별 과제는 잠금 해제 진행도를 표시
   퀘스트 줄 클릭: 웨이포인트 (TomTom이 있으면 TomTom), 마우스를 올리면 요구 조건과 보상
 - 2. 부자되기: 계정 전체의 현재 골드퀘와 특별 과제별로 만렙 캐릭터 몇 명이 완료했는지 표시, 줄을 누르면 캐릭터별 현황
-  특별 과제는 캐릭터별 해금 여부("잠김(n/3)"), 실버문 주간 퀘스트는 캐릭터별 진행도("35/100")도 표시
+  특별 과제는 캐릭터별 해금 여부("잠김(n/3)"), 실버문 주간 퀘스트는 캐릭터별 진행도("35/100")와 2주 주기 중 몇 주차인지도 표시
   다음에 접속할 캐릭터도 추천. 설정창에서 직업을 끌어서 선호, 보통, 비선호로 나눌 수 있고, 추천된 이름에 마우스를 올리면 추천 이유 표시
 - 3. 획득량: 골드퀘와 특별 과제 보관함으로 번 골드를 일별, 주별, 월별, 전체로 집계하고 캐릭터별 기여도와 최근 추이 표시
 - 4. 보유량: 계정 보유 골드 기록 (날짜별 요약, 캐릭터별 상세와 전일비, 순위 등락, 비중)

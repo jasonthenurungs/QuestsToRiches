@@ -1,4 +1,4 @@
-## Next
+## 1.8.5
 
 ### New
 - Riches tab: the Xal'atath and Liadrin rows now show which week of their two-week cycle it is.
@@ -13,7 +13,7 @@
 
 ---
 
-## Next (한국어)
+## 1.8.5 (한국어)
 
 ### 새 기능
 - 부자되기 탭: 잘아타스와 리아드린 줄에 2주 주기 중 몇 주차인지 표시합니다.
