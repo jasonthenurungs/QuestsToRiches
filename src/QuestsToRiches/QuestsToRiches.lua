@@ -5620,8 +5620,9 @@ QTR.SetupRoute = function()
     local ARC_COST = 30 * NAV_SPEED
     local ARC_INN = QTR.GameText("ARC_INN") or "나그네의 쉼터" -- 아르칸티나에서 나오면 서는 실버문 여관 (여관 이름은 클라이언트 언어)
     local TV = {} -- 이 부분의 함수와 상태 (SetupRoute의 local 수를 아끼려고 한 표에 둔다)
-    TV.NAMES = { hearth = L["귀환석"], astral = L["영혼의 귀환"], arcantina = L["아르칸티나 열쇠"], mage = L["순간이동"], root = L["뿌리걸음"] }
-    TV.OBJ = { hearth = L["귀환석을"], astral = L["영혼의 귀환을"], arcantina = L["아르칸티나 열쇠를"] }
+    TV.NAMES = { hearth = L["귀환석"], astral = L["영혼의 귀환"], arcantina = L["아르칸티나 열쇠"], mage = L["순간이동"], root = L["뿌리걸음"],
+        rootback = L["뿌리걸음: 귀환"] }
+    TV.OBJ = { hearth = L["귀환석을"], astral = L["영혼의 귀환을"], arcantina = L["아르칸티나 열쇠를"], rootback = L["뿌리걸음: 귀환을"] }
     TV.BY = { hearth = L["귀환석으로"], astral = L["영혼의 귀환으로"], arcantina = L["아르칸티나 열쇠로"], mage = L["순간이동으로"] }
     -- 마이사라 동굴 순간이동 (2026-11-01 사용자 요청): 쐐기돌 던전 마이사라 동굴을 10단계 이상으로 마치면 받는 주문
     --   "심연의 동굴의 길" (게임 툴팁 SpellID 1254559). 줄아만 마이사라 동굴 입구에 내린다 (같은 날 /qtr pos 실측)
@@ -5877,6 +5878,11 @@ QTR.SetupRoute = function()
             local info = C_Map.GetMapInfo and C_Map.GetMapInfo(TV.ROOT.map)
             local zone = (info and info.name) or L["하란다르"]
             return L["뿌리걸음: 요람"] .. " (" .. zone .. ")", L["뿌리걸음: 요람"], zone, L["뿌리걸음으로 요람"] .. " (" .. zone .. ")"
+        end
+        if key == "rootback" then
+            -- "뿌리걸음: 귀환 (영원노래 숲)", 채팅 "뿌리걸음: 귀환으로 직전 위치 (영원노래 숲)" (inn: 요람으로 누른 곳의 지역, 모르면 없음)
+            local z = inn and (" (" .. tostring(inn) .. ")") or ""
+            return L["뿌리걸음: 귀환"] .. z, L["뿌리걸음: 귀환"], inn, L["뿌리걸음: 귀환으로 직전 위치"] .. z
         end
         if key == "arcantina" then
             return L["장난감: 아르칸티나 열쇠"], L["장난감: 아르칸티나 열쇠"], nil, L["아르칸티나 열쇠 (장난감)"]
@@ -6158,7 +6164,11 @@ QTR.SetupRoute = function()
     --   한 번 쓰면 주문이 "뿌리걸음: 귀환"(1238695, 2026-11-08 사용자 게임 툴팁)으로 바뀌어, 쓰면 직전에 뿌리걸음을 쓴 곳으로 돌아간다.
     --   그 상태(back)에서는 귀환 -> 뿌리걸음 두 번을 써야 요람으로 가므로 비용을 두 배로 잡고, 사용 창에 그렇게 알린다.
     --   귀환하면 요람 근처가 아닌 곳으로 순간이동하므로 남은 경로를 다시 짜고, 그때는 뿌리걸음 상태라 다시 뿌리걸음 단계가 나온다
-    TV.ROOT = { spell = 1238686, back = 1238695, map = 2413, near = 150, den = { 0.509, 0.507 },
+    --   돌아가는 곳 (2026-12-12 사용자 아이디어, 볶음밥의로아 기록 분석): 요람 방향으로 누른 자리다. 귀환 뒤 그 자리에서 바로 다시 누르면
+    --   돌아가는 곳은 그대로다 (11-26 줄아만에서 누름, 12-01 귀환 뒤 바로 다시 누름, 12-12 첫 사용이 줄아만으로 감). 로그아웃 뒤에도 남는다.
+    --   그래서 요람에 내린 시전마다 누른 자리를 캐릭터별로 남기고 (me.rootBack), 귀환 상태면 그곳을 1회짜리 귀환형 이동(rootback)으로 넣는다.
+    --   세계수 뿌리 곁에서 눌러 다른 대륙으로 간 경우도 돌아가는 곳이 바뀌는지는 확인 불가 (그때는 남기지 않는다)
+    TV.ROOT = { spell = 1238686, back = 1238695, map = 2413, near = 150, den = { 0.509, 0.507 }, cradleNear = 200,
         roots = { { 0.7645, 0.4740 }, { 0.6495, 0.1902 }, { 0.2854, 0.8684 }, { 0.3586, 0.2074 } } }
     function TV.RefreshRoot()
         QTR.rootTele = nil
@@ -6311,6 +6321,21 @@ QTR.SetupRoute = function()
                 missing.delvebot = L["로봇 선택지에 킨도잔의 미궁이 없어서 (미궁 업데이트 칩이 필요합니다)."]
             elseif not DB.delveBotLab then
                 missing.delvebot = L["미궁 칩이 있는지 아직 몰라서. 구렁로봇에게 한 번 말을 걸면 기억합니다."]
+            end
+        end
+        -- 뿌리걸음: 귀환 (2026-12-12): 귀환 상태면 요람으로 누른 자리로 돌아가는 1회짜리 이동 (TV.ROOT 위 설명). 쿨타임 없음.
+        --   한 번 쓰면 뿌리걸음 상태로 바뀌므로 한 경로에서 한 번만 (요람 쪽 뿌리걸음 단계는 TravelCost가 두 번 값으로 따로 본다)
+        if want("rootback") and not DB.settings.travelRootOff and TV.SpellKnown(TV.ROOT.spell) and TV.RootReturning() then
+            local me = MyChar()
+            local b = me and me.rootBack
+            if b and b.c and b.x and b.y then
+                table.insert(list, { key = "rootback", label = TV.NAMES.rootback, dest = { c = b.c, x = b.x, y = b.y }, destName = b.zone,
+                    spell = TV.ROOT.spell, cost = TELE_COST, tokens = 1,
+                    usable = function(_, _, chosen)
+                        return #chosen == 0, true
+                    end })
+            else
+                missing.rootback = L["돌아갈 곳을 몰라서. 뿌리걸음으로 요람에 한 번 가면 그때 누른 자리를 기억합니다."]
             end
         end
         return list, why, missing
@@ -6680,12 +6705,21 @@ QTR.SetupRoute = function()
             TV.LearnLanding(from, 1, 60, save("mage"))
             return true
         end
-        if spellID == TV.ROOT.spell then
+        if spellID == TV.ROOT.spell or spellID == TV.ROOT.back then
             -- 뿌리걸음: 하란다르와 같은 대륙에 내렸을 때만 요람으로 기억한다 (세계수 뿌리 곁에서 써서 다른 대륙으로 갔으면 기억하지 않는다)
+            --   요람을 이미 알면 그 가까이(cradleNear)에 내렸을 때만 요람으로 간 시전으로 본다 (귀환해서 하란다르의 다른 곳에 내린 것과 가리려고).
+            --   귀환이 어느 주문 ID로 오는지는 확인 불가라 둘 다 받고, 귀환 ID면 요람으로 보지 않는다.
+            --   요람으로 간 시전이면 누른 자리(from)를 이 캐릭터가 다음에 귀환할 곳으로 남긴다 (2026-12-12, TV.ROOT 위 설명)
+            local zone = TV.ZoneNow()
             TV.LearnLanding(from, 1, 60, function(p)
                 local h = WorldPos(TV.ROOT.map, 0.5, 0.5)
-                if h and p.c == h.c then
+                local known = DB.travelDest.root
+                if spellID ~= TV.ROOT.back and h and p.c == h.c
+                    and not (known and (known.c ~= p.c or Dist(p, known) > TV.ROOT.cradleNear)) then
                     save("root")(p)
+                    if from then
+                        me.rootBack = { c = from.c, x = from.x, y = from.y, t = time(), zone = zone }
+                    end
                 end
             end)
             return true
@@ -6842,6 +6876,14 @@ QTR.SetupRoute = function()
                 or ((DB.travelDest and DB.travelDest.root) and L["켬 (요람 위치 기억함)"]
                 or L["켬, 요람 위치는 어림 (하란다르의 세계수 뿌리에서 떨어진 곳에서 한 번 쓰면 실제로 내린 곳을 기억합니다)"]))
                 .. (TV.RootReturning() and L[" / 지금 뿌리걸음: 귀환 상태 (요람까지 두 번 써야 해서 비용을 두 배로 봅니다)"] or ""))
+            -- 귀환 상태면 돌아갈 곳 (2026-12-12): 기억했으면 그 지역과 남긴 시각, 모르면 기억하는 방법
+            if TV.RootReturning() then
+                local me = MyChar() or {}
+                local b = me.rootBack
+                Print(b and L["뿌리걸음: 귀환으로 돌아갈 곳: %s (%s에 요람으로 누른 곳, 동선에 1회짜리 이동으로 넣습니다)"]:format(
+                        tostring(b.zone or L["확인 불가"]), date("%m-%d %H:%M", b.t or 0))
+                    or L["뿌리걸음: 귀환으로 돌아갈 곳: 모름 (뿌리걸음으로 요람에 한 번 가면 그때 누른 자리를 기억합니다)"])
+            end
         end
         if TV.SpellKnown(ASTRAL_SPELL) then
             local remain = TV.SpellCD(ASTRAL_SPELL)
@@ -7164,7 +7206,7 @@ QTR.SetupRoute = function()
     end
     function TV.ButtonAction(r)
         local key = r.travel
-        if (key == "mage" or key == "root") and r.spell then
+        if (key == "mage" or key == "root" or key == "rootback") and r.spell then
             return { type = "spell", spell = r.spell }, TV.SpellIcon(r.spell)
         elseif key == "astral" then
             return { type = "spell", spell = ASTRAL_SPELL }, TV.SpellIcon(ASTRAL_SPELL)
@@ -7225,7 +7267,10 @@ QTR.SetupRoute = function()
         tb.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_Rune_01")
         -- 구렁로봇은 쓴 뒤 로봇에게 말을 걸어야 한다 (말을 걸면 미궁을 자동으로 고른다)
         local hint = (r.travel == "delvebot") and L["\n|cffffffff클릭한 뒤 로봇에게 말을 걸면 미궁으로 갑니다"]
-            or (r.travel == "root" and r.twice and L["\n|cffffffff지금은 뿌리걸음: 귀환 상태라 먼저 직전 위치로 돌아갑니다.\n돌아간 뒤 한 번 더 누르면 요람으로 갑니다"])
+            -- 두 번 누르라는 안내는 짤 때의 twice가 아니라 지금 상태로 본다 (2026-12-12: 같은 경로에서 뿌리걸음: 귀환을 먼저 쓰거나,
+            --   요람에 한 번 다녀와 귀환 상태가 된 뒤의 두 번째 뿌리걸음 단계는 짤 때와 상태가 다르다)
+            or (r.travel == "root" and TV.RootReturning() and L["\n|cffffffff지금은 뿌리걸음: 귀환 상태라 먼저 직전 위치로 돌아갑니다.\n돌아간 뒤 한 번 더 누르면 요람으로 갑니다"])
+            or (r.travel == "rootback" and L["\n|cffffffff클릭하면 직전에 요람으로 누른 곳으로 돌아갑니다"])
             or L["\n|cffffffff클릭해서 사용"]
         local shown = tostring(r.label) .. hint .. (r == TV.finish and L[" (내비게이션 완료)"] or "") .. "|r"
         tb.text:SetText(shown)
@@ -7697,7 +7742,7 @@ QTR.SetupRoute = function()
         if portalCount > 0 then
             table.insert(uses, L["포탈 %d번"]:format(portalCount))
         end
-        for _, key in ipairs({ "mage", "root", "hearth", "astral", "arcantina", "maisara", "dundun", "delvebot" }) do
+        for _, key in ipairs({ "mage", "root", "rootback", "hearth", "astral", "arcantina", "maisara", "dundun", "delvebot" }) do
             if travelCount[key] then
                 table.insert(uses, L["%s %d번"]:format(TV.NAMES[key], travelCount[key]))
             end
@@ -7752,7 +7797,7 @@ QTR.SetupRoute = function()
                 listed[w.key] = true
                 Print(L["%s 넣지 않았습니다: %s"]:format(TV.OBJ[w.key] or w.key, w.text))
             end
-            for _, key in ipairs({ "hearth", "astral", "arcantina", "maisara", "dundun", "delvebot" }) do
+            for _, key in ipairs({ "hearth", "astral", "arcantina", "maisara", "dundun", "delvebot", "rootback" }) do
                 if missing[key] and not listed[key] then
                     Print(L["%s 넣지 않았습니다: %s"]:format(TV.OBJ[key], missing[key]))
                 end
@@ -8625,7 +8670,7 @@ QTR.SetupRoute = function()
             if portals > 0 then
                 table.insert(via, L["포탈 %d번"]:format(portals))
             end
-            for _, key in ipairs({ "mage", "root", "hearth", "astral", "arcantina", "maisara", "dundun", "delvebot" }) do
+            for _, key in ipairs({ "mage", "root", "rootback", "hearth", "astral", "arcantina", "maisara", "dundun", "delvebot" }) do
                 if hearths[key] then
                     table.insert(via, L["%s %d번"]:format(TV.NAMES[key], hearths[key]))
                 end
