@@ -1,5 +1,5 @@
 # 미니맵 버튼을 다른 애드온이 가져갔을 때 (2026-12-12 인벤 쪽지 이즈디기님: 포탈을 타면 버튼이 옮겨져 다른 버튼과 겹침)
-#   부모나 기준점이 미니맵이 아니면 로딩 화면, 미니맵 크기 변경 때 다시 놓지 않고, 끌어 옮기지도 않는다. 미니맵 기준이면 예전처럼
+#   QTR이 놓은 자리(CENTER, 미니맵, 마지막 x, y)에 그대로일 때만 로딩 화면, 미니맵 크기 변경 때 다시 놓고 끌어 옮긴다 (EllesmereUIMinimap 10.1.3 소스 기준)
 import os as _os
 TD = _os.path.dirname(_os.path.abspath(__file__)) + '/'
 from lupa import LuaRuntime
@@ -93,7 +93,8 @@ lua.eval('''function(QTR, out)
   mb.GetPoint = function() return "CENTER", rel, "CENTER", rawget(mb, "_x"), rawget(mb, "_y") end
   mb.SetPoint = function(self, p, r, rp, x, y) rel = r; rawset(self, "_x", x); rawset(self, "_y", y) end
   print("==T 1) QTR이 놓은 버튼 (부모, 기준점 모두 미니맵) -> 로딩 화면 뒤 다시 놓음")
-  rawset(mb, "_x", nil); rawset(mb, "_y", nil)
+  QuestsToRichesDB.settings.minimapAngle = 0
+  QTR.UpdateMinimapPosition()
   rawget(mb, "_scr_OnEvent")(mb, "PLAYER_ENTERING_WORLD")
   pos("1")
   print("==T 2) 버튼 모음 애드온이 자기 막대로 가져감 (부모를 바꾸고 막대에 붙임) -> 로딩 화면, 미니맵 크기 변경에도 그대로")
@@ -109,18 +110,31 @@ lua.eval('''function(QTR, out)
   rawget(mb, "_scr_OnDragStart")(mb)
   print("  끌기 시작: OnUpdate " .. tostring(rawget(mb, "_scr_OnUpdate") ~= nil) .. ", 각도 " .. tostring(QuestsToRichesDB.settings.minimapAngle))
   pos("3")
-  print("==T 4) 부모는 미니맵 그대로, 기준점만 다른 틀 (막대에 SetPoint만) -> 그대로")
+  print("==T 4) 부모는 미니맵 그대로, 기준점만 다른 틀 (EllesmereUI 묶지 않은 버튼: layoutFrame 줄) -> 그대로")
   mb:SetParent(Minimap); mb:SetPoint("TOPLEFT", bar, "TOPLEFT", 8, -8)
   rawget(mb, "_scr_OnEvent")(mb, "PLAYER_ENTERING_WORLD")
   pos("4")
-  print("==T 5) 그 애드온을 끄고 미니맵 기준으로 돌아옴 -> 다시 QTR이 놓고 끌기도 됨")
-  mb:SetPoint("CENTER", Minimap, "CENTER", 0, 0)
+  print("==T 5) 부모도 기준점도 미니맵이지만 다른 자리 (EllesmereUI 줄이 미니맵 자체에 붙는 경우, 원호 모드) -> 그대로")
+  mb:SetPoint("BOTTOMLEFT", Minimap, "BOTTOMLEFT", 10, 12)
   rawget(mb, "_scr_OnEvent")(mb, "PLAYER_ENTERING_WORLD")
-  pos("5a")
+  MMHOOK.OnSizeChanged()
+  pos("5")
+  print("==T 6) 펼침 창을 닫으며 원래 자리(QTR이 놓은 CENTER, 미니맵, x, y)로 되돌림 -> 다시 QTR 것, 로딩 화면에 다시 놓음")
+  mb:SetPoint("CENTER", Minimap, "CENTER", 104, 0)
+  rawget(mb, "_scr_OnEvent")(mb, "PLAYER_ENTERING_WORLD")
+  pos("6")
+  print("==T 7) QTR 자리에 그대로인데 미니맵 크기만 바뀜 (SexyMap 등, 1.8.3 때 고친 경우) -> 새 크기로 다시 놓음")
+  Minimap.GetWidth = function() return 140 end
+  Minimap.GetHeight = function() return 140 end
+  MMHOOK.OnSizeChanged()
+  pos("7a")
+  rawget(mb, "_scr_OnEvent")(mb, "PLAYER_ENTERING_WORLD")
+  pos("7b")
+  print("==T 8) 끌기도 됨")
   rawget(mb, "_scr_OnDragStart")(mb)
   rawget(mb, "_scr_OnUpdate")(mb)
   rawget(mb, "_scr_OnDragStop")(mb)
   print("  끌기: 각도 " .. tostring(QuestsToRichesDB.settings.minimapAngle))
-  pos("5b")
+  pos("8")
   print("==T end")
 end''')(addon, out)

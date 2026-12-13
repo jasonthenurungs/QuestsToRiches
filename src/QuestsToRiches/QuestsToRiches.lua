@@ -10198,15 +10198,30 @@ QTR.SetupMinimap = function()
 
     -- 다른 애드온이 버튼을 가져갔는가 (2026-12-12 인벤 쪽지 이즈디기님: 엘스미어 통합 사용 중, 내비게이션 중 공허폭풍 -> 하란다르 포탈을 타면
     --   버튼이 다른 곳으로 옮겨져 다른 애드온 버튼과 겹침). 1.8.3부터 로딩 화면마다 다시 놓는데, 미니맵 버튼 모음 기능이 버튼을 자기 막대로
-    --   가져간 뒤에도 미니맵 둘레로 끌어내 겹친 것으로 짐작 (엘스미어에 그 기능이 있는지, 게임 재현 모두 확인 불가).
-    --   부모가 미니맵이 아니거나 미니맵이 아닌 곳에 붙어 있으면 그 애드온에 맡기고 놓지도, 끌어 옮기지도 않는다
+    --   가져간 뒤에도 미니맵 둘레로 끌어내 겹친 것.
+    --   2026-12-13 EllesmereUIMinimap 10.1.3 소스 확인 (사용자가 받아 둠): 미니맵의 이름 있는 버튼을 모아, 묶음 버튼은 펼침 창(flyoutPanel)으로
+    --   부모를 바꿔 칸에 붙이고 그 칸을 다음에 열 때도 쓴다 (자기 OnShow 때 미니맵으로 돌아가는 버튼만 되돌린다). 묶지 않은 버튼(버튼이 하나뿐일
+    --   때도)은 부모를 미니맵으로 두고 미니맵 줄(layoutFrame 또는 미니맵 자체, 원호 모드도)에 놓는다. 그래서 로딩 화면 뒤 QTR이 다시 놓으면
+    --   칸이나 줄에서 빠져 다른 버튼과 겹친다. (MinimapButtonButton은 가져간 버튼의 SetPoint 등을 빈 함수로 바꿔 이 일이 없었다)
+    --   QTR이 놓은 자리(CENTER, 미니맵, 마지막에 놓은 x, y)에 그대로 있을 때만 다시 놓고 끌어 옮긴다. 부모나 기준점, 자리가 다르면 그 애드온에 맡긴다
+    --   (SexyMap 등이 미니맵 크기만 바꾼 경우는 자리가 그대로라 예전처럼 다시 놓는다)
+    local lastX, lastY
     local function TakenByOther()
         local parent = btn:GetParent()
         if parent and parent ~= Minimap then
             return true
         end
-        local _, rel = btn:GetPoint(1)
-        return (rel and rel ~= Minimap) and true or false
+        local p, rel, rp, x, y = btn:GetPoint(1)
+        if not p or not rel then
+            return false -- 아직 놓지 않음 (기준점을 읽지 못하면 예전처럼)
+        end
+        if rel ~= Minimap then
+            return true
+        end
+        if lastX and (p ~= "CENTER" or rp ~= "CENTER" or math.abs((x or 0) - lastX) > 0.5 or math.abs((y or 0) - lastY) > 0.5) then
+            return true
+        end
+        return false
     end
     QTR.MinimapTakenByOther = TakenByOther
 
@@ -10227,7 +10242,8 @@ QTR.SetupMinimap = function()
         local rx = (Minimap:GetWidth() or 140) / 2 + 5
         local ry = (Minimap:GetHeight() or 140) / 2 + 5
         btn:ClearAllPoints()
-        btn:SetPoint("CENTER", Minimap, "CENTER", x * rx, y * ry)
+        lastX, lastY = x * rx, y * ry
+        btn:SetPoint("CENTER", Minimap, "CENTER", lastX, lastY)
     end
     QTR.UpdateMinimapPosition = UpdatePosition
 
