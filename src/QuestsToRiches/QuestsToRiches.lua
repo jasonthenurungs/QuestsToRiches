@@ -10196,7 +10196,24 @@ QTR.SetupMinimap = function()
 
     btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
+    -- 다른 애드온이 버튼을 가져갔는가 (2026-12-12 인벤 쪽지 이즈디기님: 엘스미어 통합 사용 중, 내비게이션 중 공허폭풍 -> 하란다르 포탈을 타면
+    --   버튼이 다른 곳으로 옮겨져 다른 애드온 버튼과 겹침). 1.8.3부터 로딩 화면마다 다시 놓는데, 미니맵 버튼 모음 기능이 버튼을 자기 막대로
+    --   가져간 뒤에도 미니맵 둘레로 끌어내 겹친 것으로 짐작 (엘스미어에 그 기능이 있는지, 게임 재현 모두 확인 불가).
+    --   부모가 미니맵이 아니거나 미니맵이 아닌 곳에 붙어 있으면 그 애드온에 맡기고 놓지도, 끌어 옮기지도 않는다
+    local function TakenByOther()
+        local parent = btn:GetParent()
+        if parent and parent ~= Minimap then
+            return true
+        end
+        local _, rel = btn:GetPoint(1)
+        return (rel and rel ~= Minimap) and true or false
+    end
+    QTR.MinimapTakenByOther = TakenByOther
+
     local function UpdatePosition()
+        if TakenByOther() then
+            return
+        end
         local angle = math.rad(DB.settings.minimapAngle or 225)
         local x, y = math.cos(angle), math.sin(angle)
         local shape = GetMinimapShape and GetMinimapShape() or "ROUND"
@@ -10227,6 +10244,9 @@ QTR.SetupMinimap = function()
         UpdatePosition()
     end
     btn:SetScript("OnDragStart", function(self)
+        if TakenByOther() then
+            return -- 다른 애드온이 놓은 버튼은 그 애드온에서 옮긴다
+        end
         self:SetScript("OnUpdate", OnDragUpdate)
         GameTooltip:Hide()
     end)

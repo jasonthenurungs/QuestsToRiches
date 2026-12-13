@@ -6,6 +6,7 @@
 
 ### Fixes
 - Navigation: the "click twice" note on a Rootwalking step now follows the ability's current state, not the state when the route was planned.
+- Minimap button: if another addon (such as a minimap button bar) has taken the button, QTR no longer pulls it back to the minimap after a loading screen, where it could overlap other buttons.
 
 ---
 
@@ -17,3 +18,4 @@
 
 ### 수정
 - 내비게이션: 뿌리걸음 단계의 "두 번 누르기" 안내가 경로를 짤 때가 아니라 지금 상태를 따릅니다.
+- 미니맵 버튼: 다른 애드온(미니맵 버튼 모음 등)이 버튼을 가져갔으면 로딩 화면 뒤에 미니맵 쪽으로 다시 끌어내지 않습니다. 그동안은 다른 버튼과 겹칠 수 있었습니다.
