@@ -1,4 +1,4 @@
-## next
+## 1.8.6
 
 ### New
 - Navigation: Haranir characters now get "Rootwalking: Return" in the route.
@@ -6,11 +6,11 @@
 
 ### Fixes
 - Navigation: the "click twice" note on a Rootwalking step now follows the ability's current state, not the state when the route was planned.
-- Minimap button: if another addon (such as a minimap button bar) has taken the button, QTR no longer pulls it back to the minimap after a loading screen, where it could overlap other buttons.
+- Minimap button: if another addon (such as EllesmereUI's minimap button group) has taken or moved the button, QTR no longer pulls it back to the minimap after a loading screen, where it could overlap other buttons.
 
 ---
 
-## next (한국어)
+## 1.8.6 (한국어)
 
 ### 새 기능
 - 내비게이션: 하라니르 캐릭터의 동선에 "뿌리걸음: 귀환"을 넣습니다.
@@ -18,4 +18,4 @@
 
 ### 수정
 - 내비게이션: 뿌리걸음 단계의 "두 번 누르기" 안내가 경로를 짤 때가 아니라 지금 상태를 따릅니다.
-- 미니맵 버튼: 다른 애드온(미니맵 버튼 모음 등)이 버튼을 가져갔으면 로딩 화면 뒤에 미니맵 쪽으로 다시 끌어내지 않습니다. 그동안은 다른 버튼과 겹칠 수 있었습니다.
+- 미니맵 버튼: 다른 애드온(엘스미어 UI의 미니맵 버튼 묶음 등)이 버튼을 가져가거나 옮겼으면 로딩 화면 뒤에 미니맵 쪽으로 다시 끌어내지 않습니다. 그동안은 다른 버튼과 겹칠 수 있었습니다.
